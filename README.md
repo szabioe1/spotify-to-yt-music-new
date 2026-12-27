@@ -1,6 +1,6 @@
 # spotify-to-yt-music-new
 
-Copy your Spotify liked songs and playlists to YouTube Music. Working as of December 2026.
+Transfer your Spotify liked songs and playlists to YouTube Music. A free, open source way to migrate your library. Working as of December 2026.
 
 ![Playlists moving from the Spotify side to the YouTube Music side](docs/screenshot.png)
 
