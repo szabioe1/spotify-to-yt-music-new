@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Personal data. The app keeps these outside this folder; this is a safety net.
+*.login
+*.cache
+settings.json
+settings.ini
+progress.json
+report.txt
+transfer_*

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotify-to-yt-music-new"
+description = "Copy Spotify liked songs and playlists to YouTube Music"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = [
+  "requests>=2.32",
+  "spotipy>=2.26,<3",
+  "websocket-client>=1.9,<2",
+  "ytmusicapi>=1.12.5,<2",
+  "keyring>=25; sys_platform != 'win32'",
+]
+
+[project.scripts]
+spotify-to-yt-music-new = "spotify_to_yt_music_new.cli:run"
+
+[tool.setuptools]
+packages = ["spotify_to_yt_music_new"]
+
+[tool.setuptools.package-data]
+spotify_to_yt_music_new = ["page.html"]
+
+[tool.setuptools.dynamic]
+version = { attr = "spotify_to_yt_music_new.__version__" }
