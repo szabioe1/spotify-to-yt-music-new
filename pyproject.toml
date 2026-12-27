@@ -25,7 +25,7 @@ spotify-to-yt-music-new = "spotify_to_yt_music_new.cli:run"
 packages = ["spotify_to_yt_music_new"]
 
 [tool.setuptools.package-data]
-spotify_to_yt_music_new = ["page.html"]
+spotify_to_yt_music_new = ["page.html", "inter.woff2", "inter-LICENSE.txt"]
 
 [tool.setuptools.dynamic]
 version = { attr = "spotify_to_yt_music_new.__version__" }

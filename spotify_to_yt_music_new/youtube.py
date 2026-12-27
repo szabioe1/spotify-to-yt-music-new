@@ -30,6 +30,8 @@ def load_page(headers):
     """YouTube Music's page with this login. Cookies are only ever sent to youtube.com."""
     url = HOME
     for _ in range(5):
+        # requests reads some odd addresses differently than urlsplit, so check the one it will use
+        url = requests.Request("GET", url).prepare().url
         parts = urlsplit(url)
         if parts.scheme != "https" or not f".{parts.hostname}".endswith(".youtube.com"):
             return ""                   # sent to a login page somewhere else
@@ -81,8 +83,17 @@ def require_login(yt):
     """YouTube can end a login at any time, and then private playlists look broken."""
     if find_key(retry(yt._send_request, "account/account_menu", {}),
                 "activeAccountHeaderRenderer") is None:
-        raise RuntimeError("YouTube Music logged you out. Log out and in again here, then copy "
-                           "again. Your progress is saved.")
+        raise RuntimeError("YouTube Music logged you out. Log out, log in again, then copy again. "
+                           "Your progress is saved.")
+
+
+def exists(yt, playlist):
+    """False for a deleted playlist: YouTube answers with an empty page."""
+    return "contents" in yt._send_request("browse", {"browseId": f"VL{playlist}"})
+
+
+def song_url(video):
+    return f"{HOME}watch?v={video}"
 
 
 # --- ways to log in. Each returns headers.
@@ -228,16 +239,16 @@ def browser_login(cancel, extra_args=(), timeout=600):
                 raise RuntimeError("Login cancelled")
             if time.time() > end:
                 raise RuntimeError("Login took too long. Try again.")
-        try:
-            ask("Browser.close")
-        except Exception:
-            pass
         return session_headers(jar, agent)
     except (websocket.WebSocketException, OSError) as ex:
         raise RuntimeError("The login window was closed before you were logged in") from ex
     finally:
         if ws:
-            ws.close()
+            try:
+                ws.send(json.dumps({"id": 0, "method": "Browser.close"}))
+                ws.close()
+            except (websocket.WebSocketException, OSError):     # already closed by the user
+                pass
         try:
             proc.wait(5)
         except subprocess.TimeoutExpired:

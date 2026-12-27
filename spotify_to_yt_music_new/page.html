@@ -2,90 +2,111 @@
 <html lang="en"><head><meta charset="utf-8"><title>spotify-to-yt-music-new</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style nonce="{{nonce}}">
-:root{--from:#eceff0;--to:#a9dbe4;--ink:#10262e;--act:#0b4f63;--paper:#fff;--onact:#fff;--bad:#9c2a14;
---soft:color-mix(in srgb,var(--ink) 76%,var(--from));--line:color-mix(in srgb,var(--ink) 14%,transparent);--edge:color-mix(in srgb,var(--ink) 40%,transparent);
---head:Bahnschrift,"DIN Alternate","Barlow","Segoe UI",sans-serif;--text:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--pad:28px}
+@font-face{font-family:Inter;src:url(/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+:root{color-scheme:dark;--bg:#161617;--card:#212123;--text:#f5f5f7;--accent:#4aa3ff;--on:#10181b;--good:#5fd083;--bad:#ff9d92;
+--soft:color-mix(in srgb,var(--text) 66%,var(--bg));--line:color-mix(in srgb,var(--text) 11%,transparent);--fill:color-mix(in srgb,var(--text) 8%,transparent);--edge:color-mix(in srgb,var(--text) 50%,transparent)}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-body{font:15px/1.45 var(--text);color:var(--ink);background:var(--from)}
-button,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--act);outline-offset:2px}
-.board{container-type:inline-size;min-height:100vh;padding-bottom:92px;background:linear-gradient(90deg,var(--from) 50%,var(--to) 50%)}
-.top{position:sticky;top:0;z-index:3;background:linear-gradient(90deg,var(--from) 50%,var(--to) 50%);border-bottom:1px solid var(--line)}
-.halves{display:grid;grid-template-columns:1fr 1fr}
-.halves>*{padding:22px var(--pad) 16px;min-width:0}
-h1{font:600 29px/1.1 var(--head);letter-spacing:-.01em}
-.who{color:var(--soft);margin-top:4px;min-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.link{background:none;border:0;padding:0;color:var(--act);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.link:hover{color:var(--ink)}
-.tools{display:flex;align-items:center;gap:16px;width:50%;padding:0 var(--pad) 14px}
-.tools label{display:flex;align-items:center;gap:12px;white-space:nowrap;cursor:pointer}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--act);cursor:pointer;flex:none}
-input[type=text],input[type=search],textarea{width:100%;background:var(--paper);border:1px solid var(--edge);border-radius:4px;padding:8px 10px}
-.btn{background:var(--paper);border:1px solid var(--edge);border-radius:4px;padding:8px 14px;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--ink)}
-.main{background:var(--act);border-color:var(--act);color:var(--onact);font:600 16px/1.3 var(--head);padding:11px 20px}
-.main:hover{background:color-mix(in srgb,var(--act) 80%,var(--ink))}
-.btn:disabled{opacity:.45;cursor:default}
+html{scroll-padding-bottom:100px}
+body{font:400 15px/20px -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;color:var(--text);background:var(--bg)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+ul,ol{list-style:none;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-.02em}
+h2{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.012em}
+h3{font-size:15px;line-height:20px;font-weight:600}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+.soft,.who p,.stat,.sub{color:var(--soft)}
+.btn{height:36px;padding:0 16px;border:0;border-radius:9px;background:var(--fill);font-weight:500;white-space:nowrap;transition:background-color .14s,transform .14s}
+.btn:hover{background:color-mix(in srgb,var(--text) 14%,transparent)}.btn:active{transform:scale(.98)}
+.main{background:var(--accent);color:var(--on)}.main:hover{background:color-mix(in srgb,var(--accent) 88%,var(--text))}
+.btn:disabled{background:var(--fill);color:var(--soft);cursor:default;transform:none}
+.link{background:none;border:0;padding:0;color:var(--accent);font-weight:500;font-size:13px;line-height:18px;white-space:nowrap}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+input:is([type=text],[type=search]),textarea,select{width:100%;height:36px;border:1px solid var(--edge);border-radius:9px;background:var(--card);padding:0 12px}
+::placeholder{color:var(--soft);opacity:1}
+input[type=checkbox]{appearance:none;width:22px;height:22px;margin:0;border:1.5px solid var(--edge);border-radius:50%;display:grid;place-items:center;flex:none;cursor:pointer;transition:background-color .14s,border-color .14s}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::before,[data-phase=done] .mark{content:"";width:6px;height:11px;border:solid var(--on);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.err{color:var(--bad);font-weight:500}
+.page{max-width:808px;margin:0 auto;padding:32px 24px 108px}
+.group{background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgb(0 0 0/.05);overflow:hidden}
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}
+.who>div{min-width:0}.who p{font-size:13px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accounts{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr);align-items:center;gap:20px;padding:16px 20px;margin-bottom:36px}
+.accounts svg{color:var(--soft)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.head h1{flex:1}
+.head input{width:220px;border-color:transparent;background:var(--fill)}
+#gear{width:36px;height:36px;border:0;border-radius:9px;background:none;display:grid;place-items:center;color:var(--soft)}#gear:hover{background:var(--fill)}
 /* setup */
-.setup p,.setup ol{max-width:44ch;margin-bottom:14px}
-.setup ol{padding-left:20px}.setup li{margin-bottom:12px}
-.setup .row{display:flex;gap:8px;margin-top:6px}
-.setup form label{display:block;margin-bottom:5px}
-.setup form input,.setup textarea{margin-bottom:14px}
-.setup textarea{height:120px;resize:vertical;font-size:13px}
-.err{color:var(--bad);font-weight:600}
-.ok{font:600 19px/1.3 var(--head)}
-.also{margin-top:18px}
-/* playlists: each one travels from the left half to the right half as it copies */
-ul.list{list-style:none;padding:0}
-.pl{border-bottom:1px solid var(--line);position:relative}
-.pl .lane{display:flex;align-items:center;min-height:66px;padding-left:var(--pad);overflow:hidden}
-.pl .lane:hover{background:color-mix(in srgb,var(--paper) 25%,transparent)}
-.pick{display:flex;align-items:center;align-self:stretch;padding-right:14px;cursor:pointer}
-.item{--p:0;display:flex;align-items:center;gap:14px;width:calc(50cqw - var(--pad)*2 - 32px);min-width:0;
-transform:translateX(calc(var(--p)*(50cqw - 32px)));transition:transform .5s linear}
-.item img,.item .none{width:46px;height:46px;border-radius:3px;object-fit:cover;flex:none;background:var(--ink)}
-.item .none{color:var(--from);display:grid;place-items:center;font:600 21px/1 var(--head)}
-.item .liked{background:var(--act);color:var(--onact)}
-.words{min-width:0}
-.name{font:600 17px/1.25 var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.failed .sub{color:var(--bad);font-weight:600;white-space:normal;line-height:1.25;padding-bottom:8px}.failed .words{padding-top:8px}
-.more{position:absolute;right:var(--pad);top:21px}
-.notes{width:50%;margin-left:50%;padding:2px var(--pad) 18px;font-size:14px;max-height:280px;overflow:auto}
-.notes li{margin:0 0 7px 16px;overflow-wrap:anywhere}
-.nothing{padding:40px var(--pad);width:50%}
-.bar{position:fixed;inset:auto 0 0;z-index:4;background:var(--paper);border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:14px var(--pad)}
-.bar p{flex:1;min-width:0}
-dialog{border:0;border-radius:6px;padding:26px;max-width:430px;margin:auto;color:var(--ink);background:var(--paper);box-shadow:0 12px 50px #0006}
-#prefs{max-width:560px;width:calc(100% - 32px)}#prefs label{display:block;margin:14px 0 5px}#prefs .hint{color:var(--soft);font-size:14px;margin-top:4px}
-#prefs .tick{display:flex;align-items:center;gap:10px}#prefs select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:4px;padding:8px 10px;width:100%}
-#prefs option{color:var(--ink);background:var(--paper)}#prefs .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#prefs .colors{display:flex;flex-wrap:wrap;gap:14px}
-#prefs .colors label{margin:0;font-size:14px}#prefs input[type=color]{display:block;width:64px;height:34px;padding:2px;background:none;border:1px solid var(--edge);border-radius:4px;cursor:pointer}
-#prefs h3{font:600 16px/1.3 var(--head);margin:22px 0 8px}#gear{position:absolute;right:var(--pad);top:24px}#prefs .err{margin-top:14px}
-dialog::backdrop{background:#0008}
-dialog h2{font:600 21px/1.25 var(--head);margin-bottom:8px}
-dialog .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-@media(prefers-reduced-motion:reduce){.item{transition:none}}
-@media(max-width:700px){:root{--pad:16px}h1{font-size:22px}.tools{width:100%;}}
+.setup section{padding:24px;margin-top:16px}
+.setup section>div:last-child{margin-top:16px}
+.setup p{max-width:62ch;margin-bottom:12px}
+.setup li{counter-increment:step;position:relative;padding:0 0 20px 32px}.setup ol{counter-reset:step}
+.setup li::before{content:counter(step);position:absolute;left:0;color:var(--soft)}
+.row{display:flex;gap:8px;margin-top:8px}
+.setup form .err{margin:8px 0 0}
+.setup li:last-child{padding-bottom:0}
+.setup textarea{height:120px;padding:8px 12px;margin:8px 0 12px;resize:vertical;font-size:13px;line-height:18px;display:block}
+.setup .also{margin:16px 0 0}.setup ol+form{margin-top:20px}.setup form .err+.btn{margin-top:12px}
+/* playlists */
+.pl+.pl{background:linear-gradient(var(--line),var(--line)) 56px 0/100% 1px no-repeat}
+.lane{display:grid;grid-template-columns:22px 44px minmax(0,1fr) auto;gap:2px 14px;align-items:center;min-height:64px;padding:10px 20px}
+.list:not(.busy) .lane:hover{background:var(--fill)}
+.pick{display:grid;align-self:stretch;place-items:center;cursor:pointer}.busy .pick{visibility:hidden}
+.art{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--fill);display:grid;place-items:center;font-size:17px;font-weight:600;color:var(--soft)}
+.liked{background:var(--accent);color:var(--on)}
+.name{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;line-height:18px;overflow-wrap:anywhere}.failed .sub,.failed .stat{color:var(--bad)}
+.stat{display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl{--p:0;transition:--p .4s linear}
+.mark{display:none}
+:is([data-phase=reading],[data-phase=matching],[data-phase=adding]) .mark{display:block;width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1turn),var(--line) 0);mask:radial-gradient(closest-side,#0000 calc(100% - 3px),#000 calc(100% - 2.5px))}
+[data-phase=done] .mark{display:block;border-color:var(--good);margin:0 4px}
+.notes li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.pl .notes{padding:0 20px 12px 114px}
+.nothing{padding:20px;color:var(--soft)}
+.bar{position:fixed;inset:auto 0 0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:12px 32px}
+.bar p{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+/* dialogs */
+dialog{border:0;border-radius:16px;padding:24px;max-width:440px;margin:auto;color:var(--text);background:var(--card);box-shadow:0 16px 48px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog h2{margin-bottom:8px}dialog h3{margin:28px 0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.stay{position:sticky;bottom:-24px;margin-bottom:-24px;background:var(--card);padding:12px 0 24px}
+#prefs,#review{max-width:560px;width:calc(100% - 32px)}
+#prefs label{display:block;margin:16px 0 8px}.hint{color:var(--soft);font-size:13px;line-height:18px;margin:8px 0}
+#prefs .tick{display:flex;align-items:center;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:end}
+#sColors{display:flex;flex-wrap:wrap;gap:16px}#prefs #sColors label{margin:0;font-size:13px;line-height:18px}
+input[type=color]{display:block;width:72px;height:36px;margin-top:4px;padding:3px;background:none;border:1px solid var(--edge);border-radius:9px;cursor:pointer}
+#prefs .err{flex-basis:100%}#sWarn{margin-top:12px;padding:8px 12px;border-radius:9px;background:#fff;color:#b3261e}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:640px){.page{padding:20px 16px 150px}.accounts{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:28px}.accounts svg{display:none}
+.head{flex-wrap:wrap}.head h1{flex:1 0 calc(100% - 60px)}.head input{order:1;flex:1}
+.lane{padding:10px 16px}.pick,.art{grid-row:1/3}.words{align-self:end}.words:has(.sub:not([hidden]),.link:not([hidden])){align-self:auto}.stat{grid-column:3;align-self:start;font-size:13px;line-height:18px}.pl .notes{padding:0 16px 12px}
+.pl+.pl{background-position:52px 0}.setup section{padding:20px 16px}.bar{flex-wrap:wrap;padding:12px 16px}.bar p{flex-basis:100%}}
 </style></head><body>
-<div class="board">
- <header class="top"><div class="halves">
-  <div><h1>Spotify</h1><div class="who" id="spWho"></div></div>
-  <div><h1>YouTube Music</h1><div class="who" id="ytWho"></div></div></div>
-  <button class="link" id="gear">Settings</button>
-  <div class="tools" id="tools" hidden><label><input type="checkbox" id="all">Select all</label>
-   <input type="search" id="find" placeholder="Search playlists" aria-label="Search playlists"></div>
- </header>
- <div class="halves setup" id="setup">
-  <section id="spSetup"></section><section id="ytSetup"></section></div>
- <ul class="list" id="list" hidden></ul><p class="nothing" id="nothing" hidden></p>
+<div class="page">
+ <div class="group accounts" id="accounts" hidden>
+  <div class="who" data-who="sp"><div><h3>Spotify</h3><p></p></div></div>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  <div class="who" data-who="yt"><div><h3>YouTube Music</h3><p></p></div></div></div>
+ <header class="head"><h1 id="title"></h1><input type="search" id="find" placeholder="Search" aria-label="Search playlists" hidden>
+  <button id="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></header>
+ <div class="setup" id="setup" hidden><p class="soft">Both logins stay on this computer.</p>
+  <section class="group"><div class="who" data-who="sp"><div><h2>Spotify</h2><p></p></div></div><div id="spSetup"></div></section>
+  <section class="group"><div class="who" data-who="yt"><div><h2>YouTube Music</h2><p></p></div></div><div id="ytSetup"></div></section></div>
+ <div class="group" id="box" hidden><ul class="list" id="list"></ul><p class="nothing" id="nothing" hidden></p></div>
 </div>
 <footer class="bar" id="bar" hidden><p id="msg" role="status"></p>
- <button class="btn" id="stop">Stop</button><button class="btn main" id="copy"></button></footer>
+ <button class="btn" id="check"></button><button class="btn" id="all"></button><button class="btn" id="stop">Stop</button><button class="btn main" id="copy">Copy to YouTube Music</button></footer>
 <dialog id="again"><h2 id="againT"></h2><p>You can add only the songs that are missing, or make separate new playlists.</p>
  <div class="acts"><button class="btn main" id="missing">Add missing songs</button><button class="btn" id="fresh">Make new playlists</button><button class="btn" id="cancel">Cancel</button></div></dialog>
+<dialog id="review"><h2>Songs to check</h2><p class="soft">Listen to the matches that may be wrong, and look for the missing songs yourself.</p><div id="reviewList"></div>
+ <form method="dialog" class="acts stay"><button class="btn">Close</button></form></dialog>
 <dialog id="prefs"><form method="dialog"><h2>Settings</h2>
  <label for="sLiked">Name for the liked songs playlist</label><input type="text" id="sLiked" maxlength="100">
  <div class="two"><div><label for="sPrefix">Text before every playlist name</label><input type="text" id="sPrefix" maxlength="100"></div>
@@ -97,53 +118,52 @@ dialog .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
  <div class="two"><div><label for="sAccept">Accept as a last resort</label><input type="text" id="sAccept" placeholder="live, acoustic"></div>
  <div><label for="sBlock">Never accept</label><input type="text" id="sBlock" placeholder="bass boosted"></div></div>
  <p class="hint">Live, remix, cover, sped up and similar versions are already refused unless your Spotify song is one. Changing how songs are found searches everything again the next time you copy.</p>
- <h3>Colours</h3><div class="colors" id="sColors"></div>
- <div class="acts"><button type="button" class="btn" id="light">Light</button><button type="button" class="btn" id="dark">Dark</button></div>
+ <h3>Colours</h3><div class="colors" id="sColors"></div><p id="sWarn" role="status" hidden></p>
+ <div class="acts"><button type="button" class="btn" id="dark">Dark</button><button type="button" class="btn" id="light">Light</button></div>
  <h3>Files</h3><p class="hint" id="sFolder"></p><p><button type="button" class="link" id="openFolder">Open the folder with your report and progress</button></p>
- <p class="err" hidden></p>
- <div class="acts"><button type="button" class="btn main" id="savePrefs">Save</button><button type="button" class="btn" id="resetPrefs">Restore defaults</button><button class="btn">Cancel</button></div></form></dialog>
+ <div class="acts stay"><p class="err" role="alert" hidden></p><button type="button" class="btn main" id="savePrefs">Save</button><button type="button" class="btn" id="resetPrefs">Restore defaults</button><button class="btn">Cancel</button></div></form></dialog>
 <dialog id="gone"><h2>spotify-to-yt-music-new has closed</h2><p>Your progress is saved. Start it again to continue.</p></dialog>
 <template id="spForm">
- <p>Spotify needs you to use your own free app key. You set it up once, and it requires Premium.</p>
- <ol><li>Open the dashboard and create an app. Any name works.
-   <div class="row"><button type="button" class="btn" data-open="spotify">Open Spotify dashboard</button></div></li>
-  <li>Use this redirect URI and tick Web API.
+ <p class="soft">Spotify asks everyone to use their own free app key. It needs Premium.</p>
+ <ol><li>Create an app in the Spotify dashboard. Any name works.
+   <div class="row"><button type="button" class="btn" data-open="spotify">Open dashboard</button></div></li>
+  <li>Add this redirect URI and tick Web API.
    <div class="row"><input type="text" readonly class="uri" aria-label="Redirect URI"><button type="button" class="btn copyuri">Copy</button></div></li>
-  <li>Save the app, then paste its Client ID below.</li></ol>
- <form><label for="cid">Client ID</label><input type="text" id="cid" autocomplete="off" spellcheck="false">
- <p class="err" hidden></p><button class="btn main">Log in to Spotify</button></form></template>
+  <li><form><label for="cid">Save the app, then paste its Client ID.</label>
+   <div class="row"><input type="text" id="cid" autocomplete="off" spellcheck="false"><button class="btn main">Log in to Spotify</button></div>
+   <p class="err" role="alert" hidden></p></form></li></ol></template>
 <template id="ytForm">
  <p>A separate browser window opens. Log in to Google there, and it closes by itself when you're done.</p>
  <p>Your password stays between you and Google. The login is saved on this PC until you log out.</p>
- <p class="err" hidden></p><button type="button" class="btn main go">Log in to YouTube Music</button>
+ <p class="err" role="alert" hidden></p><button type="button" class="btn main go">Log in to YouTube Music</button>
  <p class="also"><button type="button" class="link paste">Google won't let you log in?</button></p></template>
 <template id="ytFox">
  <p>Already logged in to YouTube in Firefox? spotify-to-yt-music-new can use that login, so you don't have to log in again. Firefox can stay open.</p>
  <p>It reads your YouTube login only, not your passwords or other sites. The login is saved on this PC until you log out.</p>
- <p class="err" hidden></p><button type="button" class="btn main fox">Use my Firefox login</button>
+ <p class="err" role="alert" hidden></p><button type="button" class="btn main fox">Use my Firefox login</button>
  <p class="also"><button type="button" class="link other">Log in another way</button></p></template>
 <template id="ytPaste">
- <ol><li>Open music.youtube.com in Firefox and log in.</li><li>Press F12, open Network and filter for /browse.</li>
- <li>Click around until a POST request appears.</li><li>Right-click it and choose Copy Value, then Copy Request Headers.</li></ol>
+ <ol><li>Open music.youtube.com in your own browser and log in.</li><li>Press F12, open Network and filter for /browse.</li>
+ <li>Click around until a POST request appears.</li><li>In Firefox, right-click it and choose Copy Value, then Copy Request Headers. In Chrome, Edge or Brave, click it, open Headers and copy everything under Request Headers.</li></ol>
  <form><label for="raw">Request headers</label><textarea id="raw" spellcheck="false"></textarea>
  <p>These work like a password. Never share them.</p>
- <p class="err" hidden></p><button class="btn main">Log in to YouTube Music</button></form>
+ <p class="err" role="alert" hidden></p><button class="btn main">Log in to YouTube Music</button></form>
  <p class="also"><button type="button" class="link back">Use the login window instead</button></p></template>
 <script nonce="{{nonce}}">
 const $=i=>document.getElementById(i),picked=new Set(),rows=new Map(),open=new Set();
-let key='',S=null,shown={},paste=false,other=false,fails=0;
+let vis=[],key='',S=null,shown={},paste=false,other=false,fails=0;
 const num=n=>n.toLocaleString('en'),many=(n,w)=>num(n)+' '+w+(n===1?'':'s');
 async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'X-Key':key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
  const d=await r.json();if(!r.ok)throw Error(d.error||'Something went wrong');return d}
 async function act(path,body={}){S=await api(path,body);draw()}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-function who(id,a,name){const w=$(id);const sig=a.state+a.name+S.busy;if(w.dataset.s===sig)return;w.dataset.s=sig;w.textContent='';
- if(a.state==='on'){w.append(a.name+'  ');if(!S.busy){const b=el('button','link','Log out');b.onclick=()=>act('logout',{which:name});w.append(b)}}
- else w.textContent=a.state==='wait'?'Connecting':'Not logged in'}
+function who(w){const name=w.dataset.who,a=name==='sp'?S.spotify:S.youtube,sig=a.state+a.name+S.busy;if(w.dataset.s===sig)return;w.dataset.s=sig;
+ w.querySelector('p').textContent=a.state==='on'?a.name:a.state==='wait'?'Connecting':'Not logged in';w.querySelector('.link')?.remove();
+ if(a.state==='on'&&!S.busy){const b=el('button','link','Log out');b.setAttribute('aria-label','Log out of '+(name==='sp'?'Spotify':'YouTube Music'));b.onclick=()=>act('logout',{which:name});w.append(b)}}
 function panel(id,a,tpl,wire,wait,ready){const box=$(id),sig=[a.state,a.error,tpl,ready].join('|');if(shown[id]===sig)return;shown[id]=sig;
  const typed=box.querySelector('form input:not([readonly])')?.value;box.textContent='';
- if(a.state==='on'){box.append(el('p','ok',ready));return}
- if(a.state==='wait'){box.append(el('p','ok',wait));const c=el('button','btn','Cancel');c.onclick=()=>act('cancel',{which:id.slice(0,2)});box.append(c);return}
+ if(a.state==='on'){box.append(el('p','',ready));return}
+ if(a.state==='wait'){box.append(el('p','',wait));const c=el('button','btn','Cancel');c.onclick=()=>act('cancel',{which:id.slice(0,2)});box.append(c);return}
  box.append($(tpl).content.cloneNode(true));const e=box.querySelector('.err');if(a.error){e.textContent=a.error;e.hidden=false}
  wire(box,m=>{e.textContent=m;e.hidden=false});const f=box.querySelector('#cid');if(f&&typed)f.value=typed}
 function wireSp(b,err){b.querySelector('.uri').value=S.redirect;b.querySelector('[data-open]').onclick=()=>act('dashboard');
@@ -158,65 +178,74 @@ function wireYt(b,err){const go=b.querySelector('.go');if(go)go.onclick=()=>act(
  const p=b.querySelector('.paste');if(p)p.onclick=()=>{paste=true;S.youtube.error='';draw()};
  const k=b.querySelector('.back');if(k)k.onclick=()=>{paste=false;S.youtube.error='';draw()};
  const f=b.querySelector('form');if(f)f.onsubmit=e=>{e.preventDefault();act('headers',{raw:b.querySelector('#raw').value}).catch(x=>err(x.message))}}
-function sub(j){const n=j.total==null?'':many(j.total,'song');switch(j.phase){
- case'waiting':return'Next up, '+n;case'reading':return'Reading from Spotify';
- case'matching':return`Finding song ${num(j.n)} of ${num(j.of)}`;case'adding':return`Adding ${num(j.n)} of ${num(j.of)}`;
- case'done':return many(j.copied,'song')+' copied';case'failed':return j.error;
- case'stopped':return j.copied?`Stopped, ${num(j.copied)} copied so far`:'Stopped';
- default:return j.mine?n:(n?n+', ':'')+'not your playlist, may be blocked'}}
-function place(j){const f=j.of?j.n/j.of:0;return j.phase==='matching'?f*.8:j.phase==='adding'?.8+f*.2:j.phase==='done'?1:0}
-function row(j){const li=el('li','pl'),lane=el('div','lane'),pick=el('label','pick'),c=el('input');c.type='checkbox';c.setAttribute('aria-label','Copy '+j.name);
- c.onchange=()=>{c.checked?picked.add(j.key):picked.delete(j.key);draw()};pick.append(c);
- const item=el('div','item');const none=()=>el('div','none'+(j.key==='liked'?' liked':''),j.key==='liked'?'\u2665':(j.name.trim()[0]||'?').toUpperCase());
- if(j.image){const i=el('img');i.alt='';i.loading='lazy';i.src=j.image;i.onerror=()=>i.replaceWith(none());item.append(i)}else item.append(none());
- const w=el('div','words'),name=el('div','name',j.name),s=el('div','sub');w.append(name,s);item.append(w);lane.append(pick,item);
- lane.onclick=e=>{if(!S.busy&&!e.target.closest('.pick'))c.click()};
- const more=el('button','link more');more.onclick=()=>{open.has(j.key)?open.delete(j.key):open.add(j.key);draw()};
- const notes=el('ul','notes');li.append(lane,more,notes);return{li,c,item,name,s,more,notes,sig:''}}
-const DARK={left:'#1b2327',right:'#17414d',text:'#eaf1f3',accent:'#8fd6e6',surface:'#253036'},NAMES={left:'Spotify side',right:'YouTube side',text:'Text',accent:'Buttons',surface:'Boxes'};
+function stat(j){const n=j.total==null?'':many(j.total,'song');switch(j.phase){
+ case'waiting':return'Next up';case'reading':return'Reading';
+ case'matching':return`Finding ${num(j.n)} of ${num(j.of)}`;case'adding':return`Adding ${num(j.n)} of ${num(j.of)}`;
+ case'done':return many(j.copied,'song')+' copied';case'failed':return'Failed';
+ case'stopped':return j.copied?`Stopped, ${num(j.copied)} copied so far`:'Stopped';default:return n}}
+const sub=j=>j.phase==='failed'?j.error:j.phase==='idle'&&!j.mine?'Not your playlist, may be blocked':'';
+function place(j){const f=j.of?j.n/j.of:0;return j.phase==='matching'?f*.8:j.phase==='adding'?.8+f*.2:0}
+const WHY={'NOT FOUND':()=>'Not found',SKIPPED:x=>'Left out, the closest was '+x.replace(/^only found /,''),'SAME SONG':x=>'Added once, it is the same YouTube song as '+x,CHECK:x=>'Matched to '+x};
+function note(t){const[,kind,song,found='',video]=t.match(/^([A-Z ]+): (.*?)(?:  ->  (.*?))?(?:  https:\/\/music\.youtube\.com\/watch\?v=([\w-]+))?$/s)||[,'',t],li=el('li'),d=el('div','',song);
+ if(WHY[kind])d.append(el('p','soft',WHY[kind](found)));li.append(d);
+ if(video){const b=el('button','link','Listen');b.setAttribute('aria-label','Listen to '+found+' on YouTube Music');b.onclick=()=>act('listen',{video});li.append(b)}return li}
+function row(j){const li=el('li','pl'),lane=el('div','lane'),pick=el('label','pick'),c=el('input');c.type='checkbox';c.setAttribute('aria-label','Copy '+j.name);c.setAttribute('aria-describedby',`t-${j.key} s-${j.key}`);
+ c.onchange=()=>{c.checked?picked.add(j.key):picked.delete(j.key);seen()};pick.append(c);
+ const none=()=>el('div','art'+(j.key==='liked'?' liked':''),j.key==='liked'?'\u2665':(j.name.trim()[0]||'?').toUpperCase());let art=none();
+ if(j.image){art=el('img','art');art.alt='';art.loading='lazy';art.src=j.image;art.onerror=()=>art.replaceWith(none())}
+ const w=el('div','words'),name=el('div','name',j.name),s=el('div','sub'),more=el('button','link'),st=el('div','stat'),t=el('span');s.id='s-'+j.key;t.id='t-'+j.key;
+ w.append(name,s,more);st.append(el('i','mark'),t);lane.append(pick,art,w,st);
+ lane.onclick=e=>{if(!S.busy&&!e.target.closest('.pick,.link'))c.click()};
+ more.onclick=()=>{open.has(j.key)?open.delete(j.key):open.add(j.key);draw()};
+ const notes=el('ul','notes');li.append(lane,notes);return{li,c,name,s,t,more,notes,sig:''}}
+const LIGHT={background:'#f5f5f7',surface:'#ffffff',text:'#1d1d1f',accent:'#0068d6'},NAMES={background:'Background',surface:'Boxes',text:'Text',accent:'Buttons'};
 const bright=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
-function paint(c){const s=document.documentElement.style,set=(k,v)=>s.setProperty(k,v);set('--from',c.left);set('--to',c.right);set('--ink',c.text);set('--act',c.accent);set('--paper',c.surface);
- set('--onact',bright(c.accent)>.18?'#10181b':'#ffffff');set('--bad',bright(c.left)>.18?'#9c2a14':'#ffb3a1');document.documentElement.style.colorScheme=bright(c.surface)>.18?'light':'dark'}
+function paint(c){const s=document.documentElement.style,set=(k,v)=>s.setProperty(k,v),light=bright(c.surface)>.18;set('--bg',c.background);set('--card',c.surface);set('--text',c.text);set('--accent',c.accent);
+ set('--on',bright(c.accent)>.18?'#10181b':'#ffffff');set('--good',light?'#1b7f3b':'#5fd083');set('--bad',light?'#b3261e':'#ff9d92');s.colorScheme=light?'light':'dark'}
 const words=t=>t.split(',').map(w=>w.trim()).filter(Boolean);
 function fillPrefs(v){$('sLiked').value=v.liked_name;$('sPrefix').value=v.name_prefix;$('sPrivacy').value=v.privacy;$('sDoubt').value=v.doubtful;$('sExplicit').checked=v.prefer_explicit;
  $('sAccept').value=v.accept_versions.join(', ');$('sBlock').value=v.block_words.join(', ');setColors(v.colors)}
-function setColors(c){for(const k in NAMES)$('c-'+k).value=c[k];paint(c)}
+const contrast=(a,b)=>{const[x,y]=[bright(a),bright(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+function preview(){const c=colors(),bad=[];paint(c);for(const t of['text','accent'])for(const b of['background','surface'])if(contrast(c[t],c[b])<4.5)bad.push(NAMES[t]+' on '+NAMES[b]);
+ $('sWarn').textContent='Hard to read: '+bad.join(', ')+'. Pick colours that differ more.';$('sWarn').hidden=!bad.length}
+function setColors(c){for(const k in NAMES)$('c-'+k).value=c[k];preview()}
 const colors=()=>Object.fromEntries(Object.keys(NAMES).map(k=>[k,$('c-'+k).value]));
-for(const k in NAMES){const l=el('label','',NAMES[k]),i=el('input');i.type='color';i.id='c-'+k;i.oninput=()=>paint(colors());l.append(i);$('sColors').append(l)}
+for(const k in NAMES){const l=el('label','',NAMES[k]),i=el('input');i.type='color';i.id='c-'+k;i.oninput=preview;l.append(i);$('sColors').append(l)}
 let reset=false;
-$('gear').onclick=()=>{if(!S)return;reset=false;fillPrefs(S.settings);$('sFolder').textContent=S.folder;$('prefs').querySelector('.err').hidden=true;$('savePrefs').disabled=S.busy;$('prefs').showModal()};
-$('light').onclick=()=>setColors(S.defaults.colors);$('dark').onclick=()=>setColors(DARK);$('resetPrefs').onclick=()=>{reset=true;fillPrefs(S.defaults)};$('openFolder').onclick=()=>act('folder');
+$('gear').onclick=()=>{if(!S)return;reset=false;fillPrefs(S.settings);$('sFolder').textContent=S.folder;const e=$('prefs').querySelector('.err');e.textContent='Wait until copying is finished, then change the settings.';e.hidden=!S.busy;$('savePrefs').disabled=S.busy;$('prefs').showModal()};
+$('dark').onclick=()=>setColors(S.defaults.colors);$('light').onclick=()=>setColors(LIGHT);$('resetPrefs').onclick=()=>{reset=true;fillPrefs(S.defaults)};$('openFolder').onclick=()=>act('folder');
 $('prefs').onclose=()=>paint(S.settings.colors);
 $('savePrefs').onclick=()=>act('settings',{...(reset?S.defaults:{}),liked_name:$('sLiked').value,name_prefix:$('sPrefix').value,privacy:$('sPrivacy').value,doubtful:$('sDoubt').value,prefer_explicit:$('sExplicit').checked,
  accept_versions:words($('sAccept').value),block_words:words($('sBlock').value),colors:colors()}).then(()=>$('prefs').close()).catch(x=>{const e=$('prefs').querySelector('.err');e.textContent=x.message;e.hidden=false});
-function draw(){if(!S)return;if(!$('prefs').open)paint(S.settings.colors);who('spWho',S.spotify,'sp');who('ytWho',S.youtube,'yt');
+function draw(){if(!S)return;if(!$('prefs').open)paint(S.settings.colors);document.querySelectorAll('[data-who]').forEach(who);
  const ready=S.spotify.state==='on'&&S.youtube.state==='on';
- $('setup').hidden=ready;for(const i of['tools','list','bar'])$(i).hidden=!ready;$('nothing').hidden=true;
+ $('setup').hidden=ready;for(const i of['accounts','find','box','bar'])$(i).hidden=!ready;$('nothing').hidden=true;$('title').textContent=ready?'Playlists':'Connect your accounts';
  if(!ready){panel('spSetup',S.spotify,'spForm',wireSp,'Approve access in your browser, then come back here.',many(S.jobs.length,'playlist')+' ready to copy');
-  panel('ytSetup',S.youtube,paste?'ytPaste':S.firefox&&!other?'ytFox':'ytForm',wireYt,S.firefox&&!other?'Connecting to YouTube Music.':'Log in using the window that opened. It closes by itself.','Ready');return}
+  panel('ytSetup',S.youtube,paste?'ytPaste':S.firefox&&!other?'ytFox':'ytForm',wireYt,paste||S.firefox&&!other?'Connecting to YouTube Music.':'Log in using the window that opened. It closes by itself.','Ready');return}
  shown={};const q=$('find').value.trim().toLowerCase(),keys=new Set(S.jobs.map(j=>j.key));
  for(const[k,r]of rows)if(!keys.has(k)){r.li.remove();rows.delete(k);picked.delete(k)}
- let vis=[];for(const j of S.jobs){let r=rows.get(j.key);if(!r){r=row(j);rows.set(j.key,r);$('list').append(r.li)}
+ vis=[];$('list').classList.toggle('busy',S.busy);for(const j of S.jobs){let r=rows.get(j.key);if(!r){r=row(j);rows.set(j.key,r);$('list').append(r.li)}
   const hit=j.name.toLowerCase().includes(q);r.li.hidden=!hit;if(hit)vis.push(j.key);
   if(r.phase&&r.phase!=='done'&&j.phase==='done')picked.delete(j.key);r.phase=j.phase;
   r.c.checked=picked.has(j.key);r.c.disabled=S.busy;r.li.classList.toggle('failed',j.phase==='failed');
-  r.item.style.setProperty('--p',place(j));r.name.textContent=r.name.title=j.name;r.s.textContent=sub(j);r.s.title=j.phase==='failed'?j.error:'';
-  const o=open.has(j.key)&&j.notes.length;r.more.hidden=!j.notes.length||j.phase!=='done';r.more.textContent=o?'Hide':j.notes.length+' to check';r.more.setAttribute('aria-expanded',!!o);
-  r.notes.hidden=!o||r.more.hidden;const g=j.notes.join('\n');if(o&&r.sig!==g){r.sig=g;r.notes.replaceChildren(...j.notes.map(t=>el('li','',t.replace(/^NOT FOUND: /,'Not found: ').replace(/^SKIPPED: (.*?)  ->  /,'Left out: $1, ').replace(/^SAME SONG: (.*?)  ->  /,'Added once: $1 is the same YouTube song as ').replace(/^CHECK: (.*?)  ->  /,'$1 was matched to '))))}}
+  r.li.style.setProperty('--p',place(j));r.li.dataset.phase=j.phase;r.name.textContent=r.name.title=j.name;r.t.textContent=stat(j);r.s.textContent=sub(j);r.s.hidden=!sub(j);
+  const o=open.has(j.key)&&j.notes.length;r.more.hidden=!j.notes.length||j.phase!=='done';r.more.textContent=o?'Hide':j.notes.length+' to check';r.more.setAttribute('aria-expanded',!!o);r.more.setAttribute('aria-label',r.more.textContent+': '+j.name);
+  r.notes.hidden=!o||r.more.hidden;const g=j.notes.join('\n');if(o&&r.sig!==g){r.sig=g;r.notes.replaceChildren(...j.notes.map(note))}}
  if(!vis.length){$('nothing').hidden=false;$('nothing').textContent=q?'No playlists match your search.':'No playlists found on this account.'}
- const n=vis.filter(k=>picked.has(k)).length;$('all').checked=n>0&&n===vis.length;$('all').indeterminate=n>0&&n<vis.length;$('all').disabled=S.busy;
+ $('all').hidden=S.busy||!vis.length;$('all').textContent=vis.length&&vis.every(k=>picked.has(k))?'Select none':'Select all';
  const sel=S.jobs.filter(j=>picked.has(j.key)),songs=sel.reduce((a,j)=>a+(j.total||0),0);
+ const left=S.jobs.reduce((a,j)=>a+(j.phase==='done'?j.notes.length:0),0);$('check').hidden=S.busy||!left;$('check').textContent='Check '+many(left,'song');
  $('stop').hidden=!S.busy;$('stop').disabled=S.stopping;$('copy').hidden=S.busy;$('copy').disabled=!sel.length;
- $('copy').textContent=sel.length?'Copy '+many(sel.length,'playlist'):'Copy playlists';
- $('msg').textContent=S.busy?(S.stopping?'Stopping':S.message):S.message||(sel.length?many(songs,'song')+' selected':'Choose the playlists you want on YouTube Music.')}
+ $('msg').textContent=S.busy?(S.stopping?'Stopping':S.message):S.message||(sel.length?many(songs,'song')+' in '+many(sel.length,'playlist'):'Choose what to copy')}
 const start=fresh=>{$('again').close();act('start',{keys:[...picked],fresh}).catch(x=>{$('msg').textContent=x.message})};
-$('copy').onclick=()=>{const old=S.jobs.filter(j=>picked.has(j.key)&&j.copied);if(!old.length)return start(false);
+$('copy').onclick=()=>{const old=S.jobs.filter(j=>picked.has(j.key)&&j.complete);if(!old.length)return start(false);
  $('againT').textContent=old.length===1?'“'+old[0].name+'” was copied before':num(old.length)+' of these were copied before';$('again').showModal()};
 $('missing').onclick=()=>start(false);$('fresh').onclick=()=>start(true);$('cancel').onclick=()=>$('again').close();
+$('check').onclick=()=>{$('reviewList').replaceChildren(...S.jobs.filter(j=>j.phase==='done'&&j.notes.length).flatMap(j=>{const u=el('ul','notes');u.append(...j.notes.map(note));return[el('h3','',j.name),u]}));$('review').showModal()};
 $('stop').onclick=()=>act('stop');$('find').oninput=draw;
-$('all').onchange=e=>{for(const j of S.jobs)if(!rows.get(j.key).li.hidden)e.target.checked?picked.add(j.key):picked.delete(j.key);draw()};
+$('all').onclick=()=>{const all=vis.every(k=>picked.has(k));for(const k of vis)all?picked.delete(k):picked.add(k);seen()};
 addEventListener('beforeunload',e=>{if(S&&S.busy)e.preventDefault()});
-document.addEventListener('change',e=>{if(e.target.type==='checkbox'&&S&&S.message&&!S.busy){S.message='';api('seen',{});draw()}});
+function seen(){if(S.message&&!S.busy){S.message='';api('seen',{})}draw()}
 async function loop(){try{S=await api('state');fails=0;draw()}catch{if(++fails===4){$('gone').showModal();return}}
  setTimeout(loop,S&&(S.busy||S.spotify.state==='wait'||S.youtube.state==='wait')?400:1200)}
 async function enter(){const ticket=location.hash.slice(1);history.replaceState(null,'','/');key=sessionStorage.key_||'';

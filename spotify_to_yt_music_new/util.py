@@ -16,17 +16,28 @@ def pause(seconds):
 def explain(ex):
     if getattr(ex, "http_status", None) == 403:
         return "Spotify blocked this (not your playlist, or the app owner has no Premium)"
+    if getattr(ex, "http_status", None) == 429:
+        return f"Spotify is refusing requests for now. Try again in {asked_wait(ex) // 60 + 1} minute(s)."
     return str(ex)[:300] or type(ex).__name__
 
 
-def retry(fn, *args, **kwargs):
+def asked_wait(ex):
+    """Seconds a rate limited service asks to wait."""
+    seconds = str((getattr(ex, "headers", None) or {}).get("Retry-After", ""))
+    return int(seconds) if seconds.isdecimal() else 0
+
+
+def retry(fn, *args, only=Exception, **kwargs):
+    """only: the errors to try again after. Others may mean it worked, but the answer got lost."""
     for wait in (5, 20, 60, None):
         pause(0)
         try:
             return fn(*args, **kwargs)
         except Exception as ex:
-            if wait is None or getattr(ex, "http_status", None) in (400, 401, 403, 404):
+            if (wait is None or not isinstance(ex, only) or asked_wait(ex) > 300
+                    or getattr(ex, "http_status", None) in (400, 401, 403, 404)):
                 raise
+            wait = max(wait, asked_wait(ex))
             print(f"    problem ({str(ex)[:100]}), retrying in {wait}s")
             pause(wait)
 

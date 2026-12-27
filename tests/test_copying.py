@@ -1,6 +1,9 @@
 import unittest
 from unittest import mock
 
+import requests
+from ytmusicapi.exceptions import YTMusicServerError
+
 from spotify_to_yt_music_new import copying, settings, util
 
 
@@ -11,6 +14,8 @@ class FakeYouTube:
         self.playlists, self.privacy, self.logged_in, self.places = {}, {}, True, 0
 
     def _send_request(self, endpoint, body):
+        if endpoint == "browse":
+            return {"contents": {}} if body["browseId"][2:] in self.playlists else {}
         assert endpoint == "account/account_menu"
         return {"activeAccountHeaderRenderer": {}} if self.logged_in else {}
 
@@ -97,6 +102,50 @@ class Copying(unittest.TestCase):
         self.assertNotIn("changed-by-youtube", self.videos())
         self.assertEqual(self.videos()[-2:], ["added-by-user", "id-s3"])
 
+    def test_a_search_that_finds_nothing_removes_nothing(self):
+        names = [f"s{n}" for n in range(20)]
+        self.copy(*names)
+        self.answers = {n: [None, "", False] for n in names}
+        self.copy(*names, max_length_gap=10)        # a changed rule searches every song again
+        self.assertEqual(self.videos(), [f"id-{n}" for n in names])
+
+    def test_a_blocked_version_is_removed_even_without_a_replacement(self):
+        self.answers["a"] = ["boosted", "Artist - a (Bass Boosted)", True]
+        self.copy("a", "b")
+        self.answers["a"] = [None, "", False]
+        self.copy("a", "b", block_words=["bass boosted"])
+        self.assertEqual(self.videos(), ["id-b"])
+
+    def test_refilling_leaves_songs_no_longer_on_spotify(self):
+        names = [f"s{n}" for n in range(20)]
+        self.copy(*names)
+        self.answers = {n: [f"new-{n}", f"Artist - {n}", True] for n in names[:3]}
+        self.copy(*names[:10], max_length_gap=10)
+        self.assertEqual(self.videos(), [f"id-{n}" for n in names[10:]] + [f"new-{n}" for n in names[:3]]
+                         + [f"id-{n}" for n in names[3:10]])
+
+    def test_only_a_refusal_is_tried_again(self):
+        real = self.yt.add_playlist_items
+
+        def lost(*args, **kwargs):          # YouTube adds the song, but the answer never arrives
+            real(*args, **kwargs)
+            raise requests.Timeout("no answer")
+        with mock.patch.object(util, "pause"):
+            self.yt.add_playlist_items = lost
+            with self.assertRaises(requests.Timeout):
+                self.copy("a")
+            self.assertEqual(self.videos(), ["id-a"])
+            self.yt.add_playlist_items = mock.Mock(side_effect=[YTMusicServerError("HTTP 503"),
+                                                                {"status": "STATUS_SUCCEEDED"}])
+            self.copy("a")
+            self.assertEqual(self.yt.add_playlist_items.call_count, 2)
+
+    def test_a_playlist_deleted_on_youtube_is_made_again(self):
+        self.copy("a", "b")
+        self.yt.playlists.clear()
+        self.assertEqual(self.copy("a", "b")[0], 2)
+        self.assertEqual(self.videos(), ["id-a", "id-b"])
+
     def test_changes_nothing_when_logged_out(self):
         self.yt.logged_in = False
         with self.assertRaisesRegex(RuntimeError, "logged you out"):
@@ -107,6 +156,7 @@ class Copying(unittest.TestCase):
         self.answers = {"a": [None, "", False], "b": ["b", "Fan - b", False], "c": ["b", "Artist - b", True]}
         _, notes = self.copy("a", "b", "c")
         self.assertEqual([n.split(":")[0] for n in notes], ["NOT FOUND", "CHECK", "SAME SONG"])
+        self.assertTrue(notes[1].endswith("  https://music.youtube.com/watch?v=b"))
 
     def test_settings_are_used(self):
         self.answers = {"b": ["b", "Fan - b", False]}

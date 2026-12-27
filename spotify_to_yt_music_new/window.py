@@ -27,6 +27,7 @@ def make_server(app):
     key, ticket = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     unused, lock = [ticket], threading.Lock()
     page = Path(__file__).with_name("page.html").read_text(encoding="utf-8")
+    font = Path(__file__).with_name("inter.woff2").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 30
@@ -35,13 +36,14 @@ def make_server(app):
             pass
 
         def reply(self, code, body, kind="application/json", nonce=""):
-            body = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+            if not isinstance(body, bytes):
+                body = (body if isinstance(body, str) else json.dumps(body)).encode()
             self.send_response(code)
             for name, value in (
                 ("Content-Type", kind + "; charset=utf-8"), ("Content-Length", str(len(body))),
                 ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
                 ("Referrer-Policy", "no-referrer"), ("Cross-Origin-Resource-Policy", "same-origin"),
-                ("Content-Security-Policy", "default-src 'none'; connect-src 'self'; "
+                ("Content-Security-Policy", "default-src 'none'; connect-src 'self'; font-src 'self'; "
                  "img-src https://*.scdn.co https://*.spotifycdn.com; "
                  f"style-src 'nonce-{nonce}'; script-src 'nonce-{nonce}'; "
                  "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
@@ -60,6 +62,8 @@ def make_server(app):
             if self.path == "/" and self.right_host():
                 nonce = secrets.token_urlsafe(16)
                 return self.reply(200, page.replace("{{nonce}}", nonce), "text/html", nonce)
+            if self.path == "/inter.woff2" and self.right_host():
+                return self.reply(200, font, "font/woff2")
             if self.path == "/api/state" and self.allowed():
                 app.last_seen = time.time()
                 return self.reply(200, app.view())
@@ -115,6 +119,7 @@ def run_window():
     for cancel in app.cancels.values():
         cancel.set()
     end = time.time() + 15
-    while app.busy and time.time() < end:
+    # a login has to delete its temporary browser profile first
+    while (app.busy or app.logging_in()) and time.time() < end:
         time.sleep(0.2)
     server.shutdown()

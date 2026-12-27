@@ -14,7 +14,7 @@ NEVER = {"instrumental", "karaoke", "cover", "nightcore", "slowed", "sped up", "
          "rerecorded", "hz"}
 SOMETIMES = {"mix", "extended"}
 LIVE_ALBUM = re.compile(r"\blive (at|from|in|on)\b|\blive$|\bunplugged\b|[(\[]live\b", re.I)
-MATCHER = 4       # raise this when matching changes, so older matches are searched again
+MATCHER = 5       # raise this when matching changes, so older matches are searched again
 
 
 @dataclass(frozen=True)
@@ -42,10 +42,13 @@ class Rules:
 DEFAULT = Rules()
 
 
+ACCENTS = re.compile("[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670]")      # Latin, Greek, Cyrillic, Hebrew, Arabic
+
+
 def simple(text):
-    """Lower case, no accents or punctuation."""
+    """Lower case, no accents or punctuation. Marks that make another letter stay, as in Japanese."""
     text = unicodedata.normalize("NFKD", text.casefold().replace("&", " and "))
-    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = unicodedata.normalize("NFC", ACCENTS.sub("", text))
     return " ".join(re.sub(r"['\u2019`]", "", text).translate(PUNCTUATION).split())
 
 
@@ -130,14 +133,21 @@ def title_match(want, got, got_artists=""):
     return best
 
 
-def same_artist(song, got_artists, got_title):
+BETWEEN_ARTISTS = re.compile(r",\s+|\s+(?:[&+x]|and|y|feat\.?|ft\.?|with|vs\.?)\s+", re.I)
+
+
+def same_artist(song, got_artists, got_title=""):
+    """With a title, the artist may also be named there, or be part of a longer name."""
     def tight(name):                    # "The Wailers & X", "The Wailers, X" and "T h e ..." alike
         return re.sub(r"\band\b|\s", "", simple(name))
-    text = f" {simple(got_artists)} {simple(got_title)} "
-    names = [n for n in song["artists"] if simple(n)]
+
+    def each(names):                    # whole names, so Air isn't Air Supply
+        return f"|{'|'.join(simple(n) or n.strip() for n in BETWEEN_ARTISTS.split(names))}|"
+    text = f" {simple(got_artists)} {simple(got_title)} " if got_title else ""
+    names = [n for n in song["artists"] if n.strip()]
     theirs = [tight(got_artists), *map(tight, got_artists.split(", "))]
     return not names or any(
-        f" {simple(n)} " in text or tight(n) in theirs
+        each(n) in each(got_artists) or simple(n) and (f" {simple(n)} " in text or tight(n) in theirs)
         # small spelling differences, but only in long names: Sina isn't Sia
         or (len(tight(n)) >= 8 and any(difflib.SequenceMatcher(a=tight(n), b=a).ratio() > 0.8
                                        for a in theirs)) for n in names)
@@ -167,7 +177,7 @@ def acceptable(song, artists, title, rules=DEFAULT):
 def trusted(song, artists, title, rules=DEFAULT):
     """The right song, the right version, and from the artist rather than a re-upload."""
     return (acceptable(song, artists, title, rules) and versions(title, rules) == versions(song["name"], rules)
-            and same_artist(song, artists, "") and not other_version(song, title))
+            and same_artist(song, artists) and not other_version(song, title))
 
 
 def best_match(results, song, rules=DEFAULT):
@@ -198,13 +208,23 @@ def best_match(results, song, rules=DEFAULT):
         censored = rules.explicit and song["explicit"] and r["resultType"] == "song" and not r.get("explicit")
         score = (3 * title_match(song["name"], title, artists) + 1.5 * length + 0.4 * album
                  + 1.2 * (r["resultType"] == "song") - 1.2 * (len(odd) + other_version(song, title))
-                 - censored - 1.5 * (not same_artist(song, artists, "")))
+                 - censored - 1.5 * (not same_artist(song, artists)))
         if best is None or score > best_score:
             best_score = score
             best = [r["videoId"], f"{artists} - {title}",
                     trusted(song, artists, title, rules) and not censored
                     and gap is not None and gap <= rules.max_gap]
     return best
+
+
+def may_stay(song, saved, rules=DEFAULT):
+    """Whether an older match is still allowed, for when a new search finds nothing."""
+    if not saved or not saved[0]:
+        return False
+    artists, _, title = saved[1].partition(" - ")
+    song = as_credited(song, artists)
+    return acceptable(song, artists, title, rules) or (
+        other_script(song["name"], title) and same_artist(song, artists, title))
 
 
 def still_good(song, saved, rules=DEFAULT):

@@ -1,17 +1,22 @@
 """Copies one playlist, and remembers what was done so it can continue or be repeated safely."""
-from .matching import still_good
+from .matching import may_stay, still_good
 from .settings import rules as rules_from
 from .spotify import to_songs
 from .storage import data_dir, read_json, write_file, write_json
 from .util import pause, retry
-from .youtube import find_song, require_login
+from .youtube import exists, find_song, require_login, song_url
 
 CHUNK = 50          # songs added per request
 MAX_SONGS = 5000    # YouTube playlist size limit
 
 
 def load_state():
-    return read_json(data_dir() / "progress.json", {"matches": {}, "playlists": {}})
+    path = data_dir() / "progress.json"
+    try:
+        return read_json(path, {"matches": {}, "playlists": {}})
+    except ValueError:
+        raise RuntimeError(f"Your saved progress can't be read. Restore or delete {path}. "
+                           "Without it, songs may be added again.") from None
 
 
 def save_state(state):
@@ -39,7 +44,10 @@ def match_songs(state, entry, songs, settings, progress):
     for n, song in enumerate(songs, 1):
         saved = state["matches"].get(song["id"])
         if not still_good(song, saved, rules):      # new, not found last time, or a wrong match
-            state["matches"][song["id"]] = found = [*find_song(finder, song, rules), rules.version]
+            found = [*find_song(finder, song, rules), rules.version]
+            if not found[0] and may_stay(song, saved, rules):
+                found = saved       # YouTube sometimes finds nothing. The old version searches again next time
+            state["matches"][song["id"]] = found
             if saved and saved[0] and saved[0] != found[0]:
                 for other in state["playlists"].values():       # they may share the song
                     if saved[0] in other["added"]:
@@ -52,7 +60,7 @@ def match_songs(state, entry, songs, settings, progress):
         if not video:
             notes.append(f"SKIPPED: {label}  ->  {title}" if title else f"NOT FOUND: {label}")
         elif not sure and settings["doubtful"] == "skip":
-            notes.append(f"SKIPPED: {label}  ->  only found {title}")
+            notes.append(f"SKIPPED: {label}  ->  {title}  {song_url(video)}")
         else:
             videos.append(video)
             if video in first:
@@ -60,7 +68,7 @@ def match_songs(state, entry, songs, settings, progress):
             else:
                 first[video] = label
             if not sure:
-                notes.append(f"CHECK: {label}  ->  {title}")
+                notes.append(f"CHECK: {label}  ->  {title}  {song_url(video)}")
         if progress:
             progress(n, len(songs), "matching")
         if n % 25 == 0 or n == len(songs):
@@ -96,7 +104,15 @@ def remove_wrong(yt, entry, wrong, state):
     return len(missing)
 
 
+def forget_deleted(yt, entry):
+    """Forgets playlists the user deleted on YouTube Music, so their songs are added again."""
+    for n in reversed(range(len(entry["parts"]))):
+        if not retry(exists, yt, entry["parts"][n]):
+            del entry["parts"][n], entry["added"][n * MAX_SONGS:(n + 1) * MAX_SONGS]
+
+
 def add_songs(yt, state, entry, todo, name, description, settings, progress):
+    from ytmusicapi.exceptions import YTMusicServerError as Refused     # so nothing was added
     while todo:
         used = len(entry["added"])
         if progress:
@@ -106,14 +122,14 @@ def add_songs(yt, state, entry, todo, name, description, settings, progress):
             title = (settings["name_prefix"] + name).replace("<", "").replace(">", "").strip() or "Untitled"
             if part:
                 title += f" ({part + 1})"
-            new_id = retry(yt.create_playlist, title, description, settings["privacy"])
+            new_id = retry(yt.create_playlist, title, description, settings["privacy"], only=Refused)
             if not isinstance(new_id, str):
                 raise RuntimeError(f"YouTube Music refused to create it: {str(new_id)[:200]}")
             entry["parts"].append(new_id)
             save_state(state)
             pause(2)
         chunk = todo[:min(CHUNK, MAX_SONGS - used % MAX_SONGS)]
-        reply = retry(yt.add_playlist_items, entry["parts"][part], chunk, duplicates=True)
+        reply = retry(yt.add_playlist_items, entry["parts"][part], chunk, duplicates=True, only=Refused)
         if "SUCCEEDED" not in str(reply.get("status", "")):
             raise RuntimeError(f"YouTube Music refused songs: {str(reply)[:200]}")
         entry["added"] += chunk
@@ -136,9 +152,11 @@ def copy_playlist(yt, state, job, rows, settings, progress=None):
         notes.insert(0, f"{skipped} item(s) skipped (local files, podcasts or removed songs)")
 
     require_login(yt)       # finding the songs can take long enough for the login to end
+    forget_deleted(yt, entry)
     wrong = (set(entry.get("wrong", [])) & set(entry["added"])) - set(videos)
     if len(wrong) > len(entry["added"]) / 10:
-        wrong = set(entry["added"])         # many changes: refill it in the original order
+        # many changes: refill it in the original order, but leave songs no longer on Spotify
+        wrong |= set(entry["added"]) & set(videos)
     if wrong:
         left = remove_wrong(yt, entry, wrong, state)
         if left:

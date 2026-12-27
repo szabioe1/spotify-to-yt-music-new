@@ -20,8 +20,7 @@ DEFAULTS = {
     "search_pause": 0,                      # seconds between songs; raise it if YouTube refuses searches
     "spotify_port": 8888,                   # port in the redirect URI
     # window colours
-    "colors": {"left": "#eceff0", "right": "#a9dbe4", "text": "#10262e", "accent": "#0b4f63",
-               "surface": "#ffffff"},
+    "colors": {"background": "#161617", "surface": "#212123", "text": "#f5f5f7", "accent": "#4aa3ff"},
 }
 CHOICES = {"privacy": ("PRIVATE", "UNLISTED", "PUBLIC"), "doubtful": ("add", "skip")}
 RANGES = {"max_length_gap": (1, 120), "title_similarity": (0.7, 1), "search_pause": (0, 60),
@@ -52,6 +51,8 @@ def check(data):
             right = isinstance(value, list) and len(value) <= 50 and all(
                 isinstance(v, str) and simple(v) for v in value)
         elif name == "colors":
+            if isinstance(value, dict) and {"left", "right"} & set(value):
+                value = {}      # chosen for the first design, which had two halves
             right = isinstance(value, dict) and set(value) <= set(default) and all(
                 isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in value.values())
             if right:

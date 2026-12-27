@@ -2,11 +2,11 @@
 
 Transfer your Spotify liked songs and playlists to YouTube Music. A free, open source way to migrate your library. Working as of December 2026.
 
-![Playlists moving from the Spotify side to the YouTube Music side](docs/screenshot.png)
+![A list of playlists being copied from Spotify to YouTube Music](docs/screenshot.png)
 
 - Copies liked songs and playlists, from a window or the command line
 - Matches by title and artist, and avoids live, remix, cover and sped up versions unless that's what you saved
-- Writes a report of songs that are missing or need checking
+- Lists the songs that are missing or need checking, with links to listen to them
 - Continues where it left off, without adding songs twice
 
 ## Requirements
@@ -44,9 +44,11 @@ Pick one of these in the window:
 
 - **Firefox:** uses the YouTube login you already have in Firefox
 - **Login window:** opens a separate browser where you log in to Google
-- **Paste headers:** for when Google refuses the login window
+- **Paste headers:** for when Google refuses the login window. Copied from your own browser's developer tools
 
 If YouTube ends the login partway through, log in again and repeat the copy.
+
+Copying again only adds what's missing. Songs you removed on Spotify stay on YouTube Music, and a playlist you deleted on YouTube Music is made again.
 
 ## Command line
 
@@ -75,7 +77,7 @@ Change these under **Settings** in the window, or in `settings.json` in the data
 | `prefer_explicit` | `true` | Treat clean versions of explicit songs as doubtful |
 | `accept_versions` | `[]` | Versions to accept as a last resort, such as `["live"]` |
 | `block_words` | `[]` | More versions to refuse, such as `["bass boosted"]` |
-| `colors` | light | `left`, `right`, `text`, `accent` and `surface`, as `#rrggbb` |
+| `colors` | dark | `background`, `surface`, `text` and `accent`, as `#rrggbb` |
 | `max_length_gap` * | `20` | Seconds a match may differ before it counts as doubtful |
 | `title_similarity` * | `0.84` | How alike titles must be, from 0.7 (loose) to 1 (exact) |
 | `search_pause` * | `0` | Seconds to wait between songs |
@@ -100,6 +102,7 @@ See [SECURITY.md](SECURITY.md) for how logins are stored.
 - Spotify may refuse playlists that belong to someone else.
 - Local files and podcasts can't be copied.
 - If the connection drops while songs are being added, up to 50 of them can appear twice.
+- Only one window or command can copy at a time.
 - YouTube Music has no official API, so a change on their side can break the app.
 
 ## Development
@@ -113,4 +116,4 @@ The matching rules are in `spotify_to_yt_music_new/matching.py`. Raise `MATCHER`
 
 ## License
 
-[MIT](LICENSE). Built with [ytmusicapi](https://github.com/sigma67/ytmusicapi) and [Spotipy](https://github.com/spotipy-dev/spotipy). Not affiliated with Spotify or YouTube.
+[MIT](LICENSE). Built with [ytmusicapi](https://github.com/sigma67/ytmusicapi) and [Spotipy](https://github.com/spotipy-dev/spotipy). The window uses the [Inter](https://rsms.me/inter/) font, under its own [license](spotify_to_yt_music_new/inter-LICENSE.txt). Not affiliated with Spotify or YouTube.

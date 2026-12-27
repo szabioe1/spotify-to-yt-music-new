@@ -31,16 +31,18 @@ def copy(args):
         for j in jobs:
             print(j["name"] + ("" if j["mine"] else "   (not yours, may be blocked)"))
         return 0
-    (yt, _), state, failed = youtube.connect(), load_state(), []
-    for n, j in enumerate(jobs, 1):
-        print(f"[{n}/{len(jobs)}] {j['name']}")
-        try:
-            copy_playlist(yt, state, j, list(j["fetch"]()), options)
-        except Exception as ex:
-            print(f"    FAILED: {explain(ex)}")
-            failed.append(j["name"])
-        save_state(state)
-        write_report(state)
+    (yt, _), failed = youtube.connect(), []
+    with storage.lock_copying():
+        state = load_state()
+        for n, j in enumerate(jobs, 1):
+            print(f"[{n}/{len(jobs)}] {j['name']}")
+            try:
+                copy_playlist(yt, state, j, list(j["fetch"]()), options)
+            except Exception as ex:
+                print(f"    FAILED: {explain(ex)}")
+                failed.append(j["name"])
+            save_state(state)
+            write_report(state)
     print(f"\nFinished: {len(jobs) - len(failed)} of {len(jobs)} copied. See {report_file()}")
     if failed:
         print("Failed (run again to retry): " + ", ".join(failed))

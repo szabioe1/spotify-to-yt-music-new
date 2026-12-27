@@ -36,12 +36,31 @@ class Acceptable(unittest.TestCase):
         (song("Numb", "Linkin Park"), "Linkin Park", "Faint", False),
         (song("Numb", "Linkin Park"), "Linkin Park", "Numb (Live)", False),
         (song("Numb - Live", "Linkin Park"), "Linkin Park", "Numb (Live)", True),
+        (song("バス", "X"), "X", "パス", False),
+        (song("バス", "X"), "X", "ﾊﾞｽ", True),
+        (song("Beyoncé", "X"), "X", "Beyonce", True),
+        (song("Hello", "!!!"), "Adele", "Hello", False),
+        (song("Hello", "!!!"), "!!!", "Hello", True),
     ]
 
     def test_cases(self):
         for wanted, artists, title, expected in self.CASES:
             with self.subTest(song=wanted["name"], title=title):
                 self.assertEqual(m.acceptable(m.as_credited(wanted, artists), artists, title), expected)
+
+
+class Trusted(unittest.TestCase):
+    CASES = [  # Spotify artist, YouTube artists, certain
+        ("Air", "Air Supply", False), ("Air", "Air", True), ("Air", "Beck, Air", True), ("Air", "Beck & Air", True),
+        ("Tyler, The Creator", "Tyler, The Creator, Kali Uchis", True), ("Bob Marley", "Bob Marley & The Wailers", True),
+        ("Simon & Garfunkel", "Simon, Garfunkel", True), ("Florence + The Machine", "Florence and the Machine", True),
+        ("Lil Nas X", "Lil Nas X, Billy Ray Cyrus", True),
+    ]
+
+    def test_cases(self):
+        for artist, artists, expected in self.CASES:
+            with self.subTest(artist=artist, artists=artists):
+                self.assertEqual(m.trusted(song("Lost", artist), artists, "Lost"), expected)
 
 
 class BestMatch(unittest.TestCase):

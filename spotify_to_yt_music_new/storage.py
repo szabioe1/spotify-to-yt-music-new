@@ -49,6 +49,24 @@ def write_json(path, data, indent=None):
     write_file(path, json.dumps(data, ensure_ascii=False, indent=indent).encode())
 
 
+def lock_copying():
+    """An open file that keeps other windows and commands from copying until it's closed. Two at
+    once would overwrite each other's progress. The system releases it after a crash.
+    """
+    file = open(data_dir() / "copying.lock", "a")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        file.close()
+        raise RuntimeError("Another window or command is copying. Wait until it's finished.") from None
+    return file
+
+
 # --- logins
 
 def _dpapi(function, data):

@@ -2,10 +2,12 @@
 import secrets
 import threading
 import time
+from urllib.parse import parse_qs, urlsplit
 
+import requests
 import spotipy
 from spotipy.cache_handler import CacheHandler
-from spotipy.oauth2 import SpotifyOauthError, SpotifyPKCE, start_local_http_server
+from spotipy.oauth2 import RequestHandler, SpotifyOauthError, SpotifyPKCE, start_local_http_server
 
 from .storage import load_login, save_login
 from .util import retry
@@ -44,20 +46,29 @@ class EncryptedToken(CacheHandler):
         save_login("spotify", {**load_login("spotify"), "token": token_info})
 
 
+class Answer(RequestHandler):
+    timeout = 2         # browsers open spare connections and send nothing on them
+
+    def do_GET(self):
+        state = parse_qs(urlsplit(self.path).query).get("state", [""])[0]
+        if secrets.compare_digest(state.encode(), self.server.expected_state.encode()):
+            super().do_GET()
+        else:
+            self.send_error(400, "Not the answer to this login")
+
+
 class Login(SpotifyPKCE):
     """Spotify login in the browser. Can be cancelled, and gives up after 5 minutes."""
     cancel = threading.Event()
 
     def _get_auth_response_local_server(self, redirect_port):
-        server = start_local_http_server(redirect_port)
+        server = start_local_http_server(redirect_port, Answer)
+        server.expected_state = self.state
         server.timeout, end = 1, time.time() + 300
         try:
             self._open_auth_url()
             while not (server.auth_code or server.error or self.cancel.is_set() or time.time() > end):
                 server.handle_request()
-                if server.auth_code and not secrets.compare_digest(
-                        str(server.state).encode(), str(self.state).encode()):
-                    server.auth_code = None         # not the answer to our own request
         finally:
             server.server_close()
         if server.error is not None:
@@ -75,8 +86,10 @@ def connect(settings, cancel=None):
                  cache_handler=EncryptedToken(), state=secrets.token_urlsafe(24))
     if cancel:
         auth.cancel = cancel
-    client = spotipy.Spotify(auth_manager=auth)
-    return client, client.current_user()["id"]
+    auth.get_access_token()         # logs in if needed. Not retried, unlike reading
+    # With a session of our own, spotipy leaves waiting to retry(), which can be stopped
+    client = spotipy.Spotify(auth_manager=auth, requests_session=requests.Session())
+    return client, retry(client.current_user)["id"]
 
 
 def pages(fetch, limit=50):

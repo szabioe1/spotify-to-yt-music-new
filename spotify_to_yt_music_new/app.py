@@ -1,4 +1,5 @@
 """Everything the window can show or do. The page only talks to this."""
+import re
 import threading
 import time
 import webbrowser
@@ -61,15 +62,23 @@ class App:
                 account.update(state="off", error="" if cancel.is_set() else explain(ex))
         threading.Thread(target=run, daemon=True).start()
 
+    def logging_in(self):
+        return any(a["state"] == "wait" for a in self.accounts.values())
+
     @staticmethod
-    def prepare(jobs):
-        saved = load_state()["playlists"]
+    def recall(job, state):
+        """Fills in what was copied before."""
+        old = state["playlists"].get(job["key"], {})
+        job.update(copied=len(old.get("added", [])), complete=bool(old.get("complete")))
+        return old
+
+    def prepare(self, jobs):
+        state = load_state()
         for job in jobs:
-            old = saved.get(job["key"], {})
-            job.update(phase="idle", n=0, of=0, error="", copied=len(old.get("added", [])),
-                       notes=old.get("notes", []) if old.get("complete") else [])
+            old = self.recall(job, state)
+            job.update(phase="idle", n=0, of=0, error="", notes=old.get("notes", []) if job["complete"] else [])
             if job["copied"]:
-                job["phase"] = "done" if old.get("complete") else "stopped"
+                job["phase"] = "done" if job["complete"] else "stopped"
         return {job["key"]: job for job in jobs}
 
     def logout(self, which):
@@ -97,53 +106,69 @@ class App:
             jobs = [j for k, j in self.jobs.items() if k in set(keys)]
             if self.busy or not jobs or not self.yt or not self.sp:
                 return
+            lock = None
+            try:
+                lock = storage.lock_copying()
+                state = load_state()
+            except Exception as ex:
+                if lock:
+                    lock.close()
+                self.message = explain(ex)
+                return
             self.busy = True
-            stop.clear()
-            state = load_state()
             for job in jobs:
-                if fresh:
-                    state["playlists"].pop(job["key"], None)
-                    job["copied"] = 0
                 job.update(phase="waiting", n=0, of=0, error="", notes=[])
-        threading.Thread(target=self.copy, args=(jobs, state), daemon=True).start()
+        threading.Thread(target=self.copy, args=(lock, jobs, state, fresh), daemon=True).start()
 
-    def copy(self, jobs, state):
-        good = bad = check = 0
+    def copy(self, lock, jobs, state, fresh):
         try:
-            for n, job in enumerate(jobs, 1):
-                self.message = f"Copying playlist {n} of {len(jobs)}"
-                job["phase"] = "reading"
-
-                def progress(i, total, phase, job=job):
-                    job.update(phase=phase, n=i, of=total)
+            with lock:
                 try:
-                    job["copied"], job["notes"] = copy_playlist(
-                        self.yt, state, job, list(job["fetch"]()), self.settings, progress)
-                    job["phase"] = "done"
-                    good += 1
-                    check += len(job["notes"])
-                except Stopped:
-                    for j in jobs[n - 1:]:
-                        done = len(state["playlists"].get(j["key"], {}).get("added", []))
-                        j.update(phase="stopped", copied=done)
-                    self.message = "Stopped. Copy them again to continue where you left off."
-                    return
-                except Exception as ex:
-                    done = len(state["playlists"].get(job["key"], {}).get("added", []))
-                    job.update(phase="failed", error=explain(ex), copied=done)
-                    bad += 1
-                save_state(state)
-            self.message = f"{good} playlist{'' if good == 1 else 's'} copied."
-            if check:
-                self.message += f" {check} song{'' if check == 1 else 's'} to check."
-            if bad:
-                self.message += f" {bad} failed."
+                    self.copy_all(jobs, state, fresh)
+                finally:
+                    save_state(state)
+                    write_report(state)
+        except Stopped:
+            self.message = "Stopped. Copy again to continue where you left off."
         except Exception as ex:
             self.message = f"Copying stopped: {explain(ex)}"
         finally:
+            for job in jobs:
+                if job["phase"] not in ("done", "failed"):
+                    self.recall(job, state)
+                    job["phase"] = "stopped"
+            with self.lock:
+                stop.clear()        # or the next login would stop too
+                self.busy = False
+
+    def copy_all(self, jobs, state, fresh):
+        good = bad = check = 0
+        for n, job in enumerate(jobs, 1):
+            self.message = f"Copying playlist {n} of {len(jobs)}"
+            job["phase"] = "reading"
+
+            def progress(i, total, phase, job=job):
+                job.update(phase=phase, n=i, of=total)
+            try:
+                rows = list(job["fetch"]())
+                if fresh and job["complete"]:       # not before reading worked
+                    state["playlists"].pop(job["key"], None)
+                _, job["notes"] = copy_playlist(self.yt, state, job, rows, self.settings, progress)
+                job["phase"] = "done"
+                good += 1
+                check += len(job["notes"])
+            except Stopped:
+                raise
+            except Exception as ex:
+                job.update(phase="failed", error=explain(ex))
+                bad += 1
+            self.recall(job, state)
             save_state(state)
-            write_report(state)
-            self.busy = False
+        self.message = f"{good} playlist{'' if good == 1 else 's'} copied."
+        if check:
+            self.message += f" {check} song{'' if check == 1 else 's'} to check."
+        if bad:
+            self.message += f" {bad} failed."
 
     def do(self, action, data):
         if action == "spotify":
@@ -174,10 +199,14 @@ class App:
         elif action == "start":
             self.start(data.get("keys", []), bool(data.get("fresh")))
         elif action == "stop":
-            stop.set()
+            with self.lock:
+                if self.busy:
+                    stop.set()
         elif action == "seen" and not self.busy:
             self.message = ""
         elif action == "dashboard":
             webbrowser.open("https://developer.spotify.com/dashboard")
+        elif action == "listen" and re.fullmatch(r"[\w-]{5,20}", str(data.get("video")), re.A):
+            webbrowser.open(youtube.song_url(data["video"]))
         elif action == "folder":
             webbrowser.open(storage.data_dir().as_uri())

@@ -1,11 +1,11 @@
 import http.client
 import json
 import os
+import socket
 import sys
 import threading
 import time
 import unittest
-import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -60,7 +60,7 @@ class YouTubeCookies(unittest.TestCase):
 
     def test_not_sent_outside_youtube(self):
         for place in ("https://accounts.google.com/x", "http://music.youtube.com/", "https://youtube.com.evil.test/",
-                      "https://evilyoutube.com/"):
+                      "https://evilyoutube.com/", "https://evil.test\\@music.youtube.com/"):
             with self.subTest(place), mock.patch.object(youtube.requests, "get", return_value=self.reply(place)) as get:
                 self.assertIsNone(youtube.active_account({"cookie": SECRET}))
                 self.assertEqual(get.call_count, 1)
@@ -85,12 +85,16 @@ class SpotifyLogin(unittest.TestCase):
         login = spotify.Login(client_id="0" * 32, redirect_uri="http://127.0.0.1:0/callback", scope=spotify.SCOPES,
                               cache_handler=spotify.EncryptedToken(), state="ours")
         servers, start = [], spotify.start_local_http_server
-        with mock.patch.object(spotify, "start_local_http_server", lambda p: servers.append(start(p)) or servers[0]), \
+        with mock.patch.object(spotify, "start_local_http_server", lambda *a: servers.append(start(*a)) or servers[0]), \
                 mock.patch.object(login, "_open_auth_url"):
             def visit():
                 port = servers[0].server_port
-                for query in ("code=attacker&state=theirs", "code=attacker", "code=good&state=ours"):
-                    urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?{query}").read()
+                self.addCleanup(socket.create_connection(("127.0.0.1", port)).close)     # a browser's spare one
+                for query in ("code=attacker&state=theirs", "code=attacker", "error=attacker", "code=good&state=ours"):
+                    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+                    c.request("GET", f"/callback?{query}")
+                    c.getresponse().read()
+                    c.close()
             login._open_auth_url.side_effect = lambda: threading.Thread(target=visit, daemon=True).start()
             self.assertEqual(login._get_auth_response_local_server(0), "good")
 
@@ -146,6 +150,14 @@ class Window(unittest.TestCase):
         self.assertNotIn("unsafe-inline", policy)
         self.assertNotEqual(policy, self.ask("GET", "/")[2]["Content-Security-Policy"])
 
+    def test_font_comes_from_the_app(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        self.addCleanup(c.close)
+        c.request("GET", "/inter.woff2")
+        r = c.getresponse()
+        self.assertEqual((r.status, r.read(4)), (200, b"wOF2"))
+        self.assertIn("font-src 'self'", r.headers["Content-Security-Policy"])
+
     @unittest.skipUnless(sys.platform == "win32", "Windows only")
     def test_never_starts_a_browser_from_the_current_folder(self):
         with mock.patch.dict(os.environ, {"PROGRAMFILES": "", "PROGRAMFILES(X86)": "", "LOCALAPPDATA": ""}), \
@@ -156,13 +168,17 @@ class Window(unittest.TestCase):
 class Settings(unittest.TestCase):
     def test_saved_and_loaded(self):
         self.addCleanup(lambda: settings.path().unlink())
-        settings.save({"liked_name": "Szívek", "colors": {"left": "#000000"}})
+        settings.save({"liked_name": "Szívek", "colors": {"text": "#000000"}})
         loaded = settings.load()
-        self.assertEqual((loaded["liked_name"], loaded["colors"]["left"], loaded["privacy"]),
+        self.assertEqual((loaded["liked_name"], loaded["colors"]["text"], loaded["privacy"]),
                          ("Szívek", "#000000", "PRIVATE"))
 
+    def test_colours_of_the_old_design_become_the_new_default(self):
+        old = {"left": "#eceff0", "right": "#a9dbe4", "text": "#10262e", "accent": "#0b4f63", "surface": "#ffffff"}
+        self.assertEqual(settings.check({"colors": old})["colors"], settings.DEFAULTS["colors"])
+
     def test_bad_values_are_refused(self):
-        for bad in ({"privacy": "EVERYONE"}, {"colors": {"left": "red;} body{"}}, {"colors": {"x": "#000000"}},
+        for bad in ({"privacy": "EVERYONE"}, {"colors": {"text": "red;} body{"}}, {"colors": {"x": "#000000"}},
                     {"title_similarity": 0}, {"spotify_port": 80}, {"spotify_port": 8888.5}, {"search_pause": True},
                     {"liked_name": " "}, {"block_words": [""]}, {"block_words": "live"}, {"nope": 1}, []):
             with self.subTest(bad), self.assertRaises(ValueError):
