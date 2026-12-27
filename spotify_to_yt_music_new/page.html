@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>spotify-to-yt-music-new</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style nonce="{{nonce}}">
+:root{--from:#eceff0;--to:#a9dbe4;--ink:#10262e;--act:#0b4f63;--paper:#fff;--onact:#fff;--bad:#9c2a14;
+--soft:color-mix(in srgb,var(--ink) 76%,var(--from));--line:color-mix(in srgb,var(--ink) 14%,transparent);--edge:color-mix(in srgb,var(--ink) 40%,transparent);
+--head:Bahnschrift,"DIN Alternate","Barlow","Segoe UI",sans-serif;--text:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--pad:28px}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:15px/1.45 var(--text);color:var(--ink);background:var(--from)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.board{container-type:inline-size;min-height:100vh;padding-bottom:92px;background:linear-gradient(90deg,var(--from) 50%,var(--to) 50%)}
+.top{position:sticky;top:0;z-index:3;background:linear-gradient(90deg,var(--from) 50%,var(--to) 50%);border-bottom:1px solid var(--line)}
+.halves{display:grid;grid-template-columns:1fr 1fr}
+.halves>*{padding:22px var(--pad) 16px;min-width:0}
+h1{font:600 29px/1.1 var(--head);letter-spacing:-.01em}
+.who{color:var(--soft);margin-top:4px;min-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link{background:none;border:0;padding:0;color:var(--act);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link:hover{color:var(--ink)}
+.tools{display:flex;align-items:center;gap:16px;width:50%;padding:0 var(--pad) 14px}
+.tools label{display:flex;align-items:center;gap:12px;white-space:nowrap;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--act);cursor:pointer;flex:none}
+input[type=text],input[type=search],textarea{width:100%;background:var(--paper);border:1px solid var(--edge);border-radius:4px;padding:8px 10px}
+.btn{background:var(--paper);border:1px solid var(--edge);border-radius:4px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.main{background:var(--act);border-color:var(--act);color:var(--onact);font:600 16px/1.3 var(--head);padding:11px 20px}
+.main:hover{background:color-mix(in srgb,var(--act) 80%,var(--ink))}
+.btn:disabled{opacity:.45;cursor:default}
+/* setup */
+.setup p,.setup ol{max-width:44ch;margin-bottom:14px}
+.setup ol{padding-left:20px}.setup li{margin-bottom:12px}
+.setup .row{display:flex;gap:8px;margin-top:6px}
+.setup form label{display:block;margin-bottom:5px}
+.setup form input,.setup textarea{margin-bottom:14px}
+.setup textarea{height:120px;resize:vertical;font-size:13px}
+.err{color:var(--bad);font-weight:600}
+.ok{font:600 19px/1.3 var(--head)}
+.also{margin-top:18px}
+/* playlists: each one travels from the left half to the right half as it copies */
+ul.list{list-style:none;padding:0}
+.pl{border-bottom:1px solid var(--line);position:relative}
+.pl .lane{display:flex;align-items:center;min-height:66px;padding-left:var(--pad);overflow:hidden}
+.pl .lane:hover{background:color-mix(in srgb,var(--paper) 25%,transparent)}
+.pick{display:flex;align-items:center;align-self:stretch;padding-right:14px;cursor:pointer}
+.item{--p:0;display:flex;align-items:center;gap:14px;width:calc(50cqw - var(--pad)*2 - 32px);min-width:0;
+transform:translateX(calc(var(--p)*(50cqw - 32px)));transition:transform .5s linear}
+.item img,.item .none{width:46px;height:46px;border-radius:3px;object-fit:cover;flex:none;background:var(--ink)}
+.item .none{color:var(--from);display:grid;place-items:center;font:600 21px/1 var(--head)}
+.item .liked{background:var(--act);color:var(--onact)}
+.words{min-width:0}
+.name{font:600 17px/1.25 var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{color:var(--soft);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.failed .sub{color:var(--bad);font-weight:600;white-space:normal;line-height:1.25;padding-bottom:8px}.failed .words{padding-top:8px}
+.more{position:absolute;right:var(--pad);top:21px}
+.notes{width:50%;margin-left:50%;padding:2px var(--pad) 18px;font-size:14px;max-height:280px;overflow:auto}
+.notes li{margin:0 0 7px 16px;overflow-wrap:anywhere}
+.nothing{padding:40px var(--pad);width:50%}
+.bar{position:fixed;inset:auto 0 0;z-index:4;background:var(--paper);border-top:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:14px var(--pad)}
+.bar p{flex:1;min-width:0}
+dialog{border:0;border-radius:6px;padding:26px;max-width:430px;margin:auto;color:var(--ink);background:var(--paper);box-shadow:0 12px 50px #0006}
+#prefs{max-width:560px;width:calc(100% - 32px)}#prefs label{display:block;margin:14px 0 5px}#prefs .hint{color:var(--soft);font-size:14px;margin-top:4px}
+#prefs .tick{display:flex;align-items:center;gap:10px}#prefs select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:4px;padding:8px 10px;width:100%}
+#prefs option{color:var(--ink);background:var(--paper)}#prefs .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#prefs .colors{display:flex;flex-wrap:wrap;gap:14px}
+#prefs .colors label{margin:0;font-size:14px}#prefs input[type=color]{display:block;width:64px;height:34px;padding:2px;background:none;border:1px solid var(--edge);border-radius:4px;cursor:pointer}
+#prefs h3{font:600 16px/1.3 var(--head);margin:22px 0 8px}#gear{position:absolute;right:var(--pad);top:24px}#prefs .err{margin-top:14px}
+dialog::backdrop{background:#0008}
+dialog h2{font:600 21px/1.25 var(--head);margin-bottom:8px}
+dialog .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+@media(prefers-reduced-motion:reduce){.item{transition:none}}
+@media(max-width:700px){:root{--pad:16px}h1{font-size:22px}.tools{width:100%;}}
+</style></head><body>
+<div class="board">
+ <header class="top"><div class="halves">
+  <div><h1>Spotify</h1><div class="who" id="spWho"></div></div>
+  <div><h1>YouTube Music</h1><div class="who" id="ytWho"></div></div></div>
+  <button class="link" id="gear">Settings</button>
+  <div class="tools" id="tools" hidden><label><input type="checkbox" id="all">Select all</label>
+   <input type="search" id="find" placeholder="Search playlists" aria-label="Search playlists"></div>
+ </header>
+ <div class="halves setup" id="setup">
+  <section id="spSetup"></section><section id="ytSetup"></section></div>
+ <ul class="list" id="list" hidden></ul><p class="nothing" id="nothing" hidden></p>
+</div>
+<footer class="bar" id="bar" hidden><p id="msg" role="status"></p>
+ <button class="btn" id="stop">Stop</button><button class="btn main" id="copy"></button></footer>
+<dialog id="again"><h2 id="againT"></h2><p>You can add only the songs that are missing, or make separate new playlists.</p>
+ <div class="acts"><button class="btn main" id="missing">Add missing songs</button><button class="btn" id="fresh">Make new playlists</button><button class="btn" id="cancel">Cancel</button></div></dialog>
+<dialog id="prefs"><form method="dialog"><h2>Settings</h2>
+ <label for="sLiked">Name for the liked songs playlist</label><input type="text" id="sLiked" maxlength="100">
+ <div class="two"><div><label for="sPrefix">Text before every playlist name</label><input type="text" id="sPrefix" maxlength="100"></div>
+ <div><label for="sPrivacy">New playlists are</label><select id="sPrivacy"><option value="PRIVATE">Private</option><option value="UNLISTED">Unlisted</option><option value="PUBLIC">Public</option></select></div></div>
+ <p class="hint">Names and visibility apply to playlists made from now on.</p>
+ <h3>Finding songs</h3>
+ <label for="sDoubt">When a match looks doubtful</label><select id="sDoubt"><option value="add">Add it and list it to check</option><option value="skip">Leave it out and list it</option></select>
+ <label class="tick"><input type="checkbox" id="sExplicit">Avoid clean versions of explicit songs</label>
+ <div class="two"><div><label for="sAccept">Accept as a last resort</label><input type="text" id="sAccept" placeholder="live, acoustic"></div>
+ <div><label for="sBlock">Never accept</label><input type="text" id="sBlock" placeholder="bass boosted"></div></div>
+ <p class="hint">Live, remix, cover, sped up and similar versions are already refused unless your Spotify song is one. Changing how songs are found searches everything again the next time you copy.</p>
+ <h3>Colours</h3><div class="colors" id="sColors"></div>
+ <div class="acts"><button type="button" class="btn" id="light">Light</button><button type="button" class="btn" id="dark">Dark</button></div>
+ <h3>Files</h3><p class="hint" id="sFolder"></p><p><button type="button" class="link" id="openFolder">Open the folder with your report and progress</button></p>
+ <p class="err" hidden></p>
+ <div class="acts"><button type="button" class="btn main" id="savePrefs">Save</button><button type="button" class="btn" id="resetPrefs">Restore defaults</button><button class="btn">Cancel</button></div></form></dialog>
+<dialog id="gone"><h2>spotify-to-yt-music-new has closed</h2><p>Your progress is saved. Start it again to continue.</p></dialog>
+<template id="spForm">
+ <p>Spotify needs you to use your own free app key. You set it up once, and it requires Premium.</p>
+ <ol><li>Open the dashboard and create an app. Any name works.
+   <div class="row"><button type="button" class="btn" data-open="spotify">Open Spotify dashboard</button></div></li>
+  <li>Use this redirect URI and tick Web API.
+   <div class="row"><input type="text" readonly class="uri" aria-label="Redirect URI"><button type="button" class="btn copyuri">Copy</button></div></li>
+  <li>Save the app, then paste its Client ID below.</li></ol>
+ <form><label for="cid">Client ID</label><input type="text" id="cid" autocomplete="off" spellcheck="false">
+ <p class="err" hidden></p><button class="btn main">Log in to Spotify</button></form></template>
+<template id="ytForm">
+ <p>A separate browser window opens. Log in to Google there, and it closes by itself when you're done.</p>
+ <p>Your password stays between you and Google. The login is saved on this PC until you log out.</p>
+ <p class="err" hidden></p><button type="button" class="btn main go">Log in to YouTube Music</button>
+ <p class="also"><button type="button" class="link paste">Google won't let you log in?</button></p></template>
+<template id="ytFox">
+ <p>Already logged in to YouTube in Firefox? spotify-to-yt-music-new can use that login, so you don't have to log in again. Firefox can stay open.</p>
+ <p>It reads your YouTube login only, not your passwords or other sites. The login is saved on this PC until you log out.</p>
+ <p class="err" hidden></p><button type="button" class="btn main fox">Use my Firefox login</button>
+ <p class="also"><button type="button" class="link other">Log in another way</button></p></template>
+<template id="ytPaste">
+ <ol><li>Open music.youtube.com in Firefox and log in.</li><li>Press F12, open Network and filter for /browse.</li>
+ <li>Click around until a POST request appears.</li><li>Right-click it and choose Copy Value, then Copy Request Headers.</li></ol>
+ <form><label for="raw">Request headers</label><textarea id="raw" spellcheck="false"></textarea>
+ <p>These work like a password. Never share them.</p>
+ <p class="err" hidden></p><button class="btn main">Log in to YouTube Music</button></form>
+ <p class="also"><button type="button" class="link back">Use the login window instead</button></p></template>
+<script nonce="{{nonce}}">
+const $=i=>document.getElementById(i),picked=new Set(),rows=new Map(),open=new Set();
+let key='',S=null,shown={},paste=false,other=false,fails=0;
+const num=n=>n.toLocaleString('en'),many=(n,w)=>num(n)+' '+w+(n===1?'':'s');
+async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'X-Key':key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const d=await r.json();if(!r.ok)throw Error(d.error||'Something went wrong');return d}
+async function act(path,body={}){S=await api(path,body);draw()}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function who(id,a,name){const w=$(id);const sig=a.state+a.name+S.busy;if(w.dataset.s===sig)return;w.dataset.s=sig;w.textContent='';
+ if(a.state==='on'){w.append(a.name+'  ');if(!S.busy){const b=el('button','link','Log out');b.onclick=()=>act('logout',{which:name});w.append(b)}}
+ else w.textContent=a.state==='wait'?'Connecting':'Not logged in'}
+function panel(id,a,tpl,wire,wait,ready){const box=$(id),sig=[a.state,a.error,tpl,ready].join('|');if(shown[id]===sig)return;shown[id]=sig;
+ const typed=box.querySelector('form input:not([readonly])')?.value;box.textContent='';
+ if(a.state==='on'){box.append(el('p','ok',ready));return}
+ if(a.state==='wait'){box.append(el('p','ok',wait));const c=el('button','btn','Cancel');c.onclick=()=>act('cancel',{which:id.slice(0,2)});box.append(c);return}
+ box.append($(tpl).content.cloneNode(true));const e=box.querySelector('.err');if(a.error){e.textContent=a.error;e.hidden=false}
+ wire(box,m=>{e.textContent=m;e.hidden=false});const f=box.querySelector('#cid');if(f&&typed)f.value=typed}
+function wireSp(b,err){b.querySelector('.uri').value=S.redirect;b.querySelector('[data-open]').onclick=()=>act('dashboard');
+ b.querySelector('.copyuri').onclick=async e=>{const t=e.target;try{await navigator.clipboard.writeText(S.redirect)}catch{b.querySelector('.uri').select();document.execCommand('copy')}t.textContent='Copied'};
+ if(S.client_id)b.querySelector('#cid').value=S.client_id;
+ b.querySelector('form').onsubmit=e=>{e.preventDefault();const v=b.querySelector('#cid').value.trim();
+  if(!/^[0-9a-f]{32}$/i.test(v))return err('A Client ID is 32 characters, using only 0-9 and a-f. Copy it again from your app\'s settings.');
+  act('spotify',{client_id:v}).catch(x=>err(x.message))}}
+function wireYt(b,err){const go=b.querySelector('.go');if(go)go.onclick=()=>act('youtube').catch(x=>err(x.message));
+ const x=b.querySelector('.fox');if(x)x.onclick=()=>act('firefox').catch(z=>err(z.message));
+ const o=b.querySelector('.other');if(o)o.onclick=()=>{other=true;S.youtube.error='';draw()};
+ const p=b.querySelector('.paste');if(p)p.onclick=()=>{paste=true;S.youtube.error='';draw()};
+ const k=b.querySelector('.back');if(k)k.onclick=()=>{paste=false;S.youtube.error='';draw()};
+ const f=b.querySelector('form');if(f)f.onsubmit=e=>{e.preventDefault();act('headers',{raw:b.querySelector('#raw').value}).catch(x=>err(x.message))}}
+function sub(j){const n=j.total==null?'':many(j.total,'song');switch(j.phase){
+ case'waiting':return'Next up, '+n;case'reading':return'Reading from Spotify';
+ case'matching':return`Finding song ${num(j.n)} of ${num(j.of)}`;case'adding':return`Adding ${num(j.n)} of ${num(j.of)}`;
+ case'done':return many(j.copied,'song')+' copied';case'failed':return j.error;
+ case'stopped':return j.copied?`Stopped, ${num(j.copied)} copied so far`:'Stopped';
+ default:return j.mine?n:(n?n+', ':'')+'not your playlist, may be blocked'}}
+function place(j){const f=j.of?j.n/j.of:0;return j.phase==='matching'?f*.8:j.phase==='adding'?.8+f*.2:j.phase==='done'?1:0}
+function row(j){const li=el('li','pl'),lane=el('div','lane'),pick=el('label','pick'),c=el('input');c.type='checkbox';c.setAttribute('aria-label','Copy '+j.name);
+ c.onchange=()=>{c.checked?picked.add(j.key):picked.delete(j.key);draw()};pick.append(c);
+ const item=el('div','item');const none=()=>el('div','none'+(j.key==='liked'?' liked':''),j.key==='liked'?'\u2665':(j.name.trim()[0]||'?').toUpperCase());
+ if(j.image){const i=el('img');i.alt='';i.loading='lazy';i.src=j.image;i.onerror=()=>i.replaceWith(none());item.append(i)}else item.append(none());
+ const w=el('div','words'),name=el('div','name',j.name),s=el('div','sub');w.append(name,s);item.append(w);lane.append(pick,item);
+ lane.onclick=e=>{if(!S.busy&&!e.target.closest('.pick'))c.click()};
+ const more=el('button','link more');more.onclick=()=>{open.has(j.key)?open.delete(j.key):open.add(j.key);draw()};
+ const notes=el('ul','notes');li.append(lane,more,notes);return{li,c,item,name,s,more,notes,sig:''}}
+const DARK={left:'#1b2327',right:'#17414d',text:'#eaf1f3',accent:'#8fd6e6',surface:'#253036'},NAMES={left:'Spotify side',right:'YouTube side',text:'Text',accent:'Buttons',surface:'Boxes'};
+const bright=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+function paint(c){const s=document.documentElement.style,set=(k,v)=>s.setProperty(k,v);set('--from',c.left);set('--to',c.right);set('--ink',c.text);set('--act',c.accent);set('--paper',c.surface);
+ set('--onact',bright(c.accent)>.18?'#10181b':'#ffffff');set('--bad',bright(c.left)>.18?'#9c2a14':'#ffb3a1');document.documentElement.style.colorScheme=bright(c.surface)>.18?'light':'dark'}
+const words=t=>t.split(',').map(w=>w.trim()).filter(Boolean);
+function fillPrefs(v){$('sLiked').value=v.liked_name;$('sPrefix').value=v.name_prefix;$('sPrivacy').value=v.privacy;$('sDoubt').value=v.doubtful;$('sExplicit').checked=v.prefer_explicit;
+ $('sAccept').value=v.accept_versions.join(', ');$('sBlock').value=v.block_words.join(', ');setColors(v.colors)}
+function setColors(c){for(const k in NAMES)$('c-'+k).value=c[k];paint(c)}
+const colors=()=>Object.fromEntries(Object.keys(NAMES).map(k=>[k,$('c-'+k).value]));
+for(const k in NAMES){const l=el('label','',NAMES[k]),i=el('input');i.type='color';i.id='c-'+k;i.oninput=()=>paint(colors());l.append(i);$('sColors').append(l)}
+let reset=false;
+$('gear').onclick=()=>{if(!S)return;reset=false;fillPrefs(S.settings);$('sFolder').textContent=S.folder;$('prefs').querySelector('.err').hidden=true;$('savePrefs').disabled=S.busy;$('prefs').showModal()};
+$('light').onclick=()=>setColors(S.defaults.colors);$('dark').onclick=()=>setColors(DARK);$('resetPrefs').onclick=()=>{reset=true;fillPrefs(S.defaults)};$('openFolder').onclick=()=>act('folder');
+$('prefs').onclose=()=>paint(S.settings.colors);
+$('savePrefs').onclick=()=>act('settings',{...(reset?S.defaults:{}),liked_name:$('sLiked').value,name_prefix:$('sPrefix').value,privacy:$('sPrivacy').value,doubtful:$('sDoubt').value,prefer_explicit:$('sExplicit').checked,
+ accept_versions:words($('sAccept').value),block_words:words($('sBlock').value),colors:colors()}).then(()=>$('prefs').close()).catch(x=>{const e=$('prefs').querySelector('.err');e.textContent=x.message;e.hidden=false});
+function draw(){if(!S)return;if(!$('prefs').open)paint(S.settings.colors);who('spWho',S.spotify,'sp');who('ytWho',S.youtube,'yt');
+ const ready=S.spotify.state==='on'&&S.youtube.state==='on';
+ $('setup').hidden=ready;for(const i of['tools','list','bar'])$(i).hidden=!ready;$('nothing').hidden=true;
+ if(!ready){panel('spSetup',S.spotify,'spForm',wireSp,'Approve access in your browser, then come back here.',many(S.jobs.length,'playlist')+' ready to copy');
+  panel('ytSetup',S.youtube,paste?'ytPaste':S.firefox&&!other?'ytFox':'ytForm',wireYt,S.firefox&&!other?'Connecting to YouTube Music.':'Log in using the window that opened. It closes by itself.','Ready');return}
+ shown={};const q=$('find').value.trim().toLowerCase(),keys=new Set(S.jobs.map(j=>j.key));
+ for(const[k,r]of rows)if(!keys.has(k)){r.li.remove();rows.delete(k);picked.delete(k)}
+ let vis=[];for(const j of S.jobs){let r=rows.get(j.key);if(!r){r=row(j);rows.set(j.key,r);$('list').append(r.li)}
+  const hit=j.name.toLowerCase().includes(q);r.li.hidden=!hit;if(hit)vis.push(j.key);
+  if(r.phase&&r.phase!=='done'&&j.phase==='done')picked.delete(j.key);r.phase=j.phase;
+  r.c.checked=picked.has(j.key);r.c.disabled=S.busy;r.li.classList.toggle('failed',j.phase==='failed');
+  r.item.style.setProperty('--p',place(j));r.name.textContent=r.name.title=j.name;r.s.textContent=sub(j);r.s.title=j.phase==='failed'?j.error:'';
+  const o=open.has(j.key)&&j.notes.length;r.more.hidden=!j.notes.length||j.phase!=='done';r.more.textContent=o?'Hide':j.notes.length+' to check';r.more.setAttribute('aria-expanded',!!o);
+  r.notes.hidden=!o||r.more.hidden;const g=j.notes.join('\n');if(o&&r.sig!==g){r.sig=g;r.notes.replaceChildren(...j.notes.map(t=>el('li','',t.replace(/^NOT FOUND: /,'Not found: ').replace(/^SKIPPED: (.*?)  ->  /,'Left out: $1, ').replace(/^SAME SONG: (.*?)  ->  /,'Added once: $1 is the same YouTube song as ').replace(/^CHECK: (.*?)  ->  /,'$1 was matched to '))))}}
+ if(!vis.length){$('nothing').hidden=false;$('nothing').textContent=q?'No playlists match your search.':'No playlists found on this account.'}
+ const n=vis.filter(k=>picked.has(k)).length;$('all').checked=n>0&&n===vis.length;$('all').indeterminate=n>0&&n<vis.length;$('all').disabled=S.busy;
+ const sel=S.jobs.filter(j=>picked.has(j.key)),songs=sel.reduce((a,j)=>a+(j.total||0),0);
+ $('stop').hidden=!S.busy;$('stop').disabled=S.stopping;$('copy').hidden=S.busy;$('copy').disabled=!sel.length;
+ $('copy').textContent=sel.length?'Copy '+many(sel.length,'playlist'):'Copy playlists';
+ $('msg').textContent=S.busy?(S.stopping?'Stopping':S.message):S.message||(sel.length?many(songs,'song')+' selected':'Choose the playlists you want on YouTube Music.')}
+const start=fresh=>{$('again').close();act('start',{keys:[...picked],fresh}).catch(x=>{$('msg').textContent=x.message})};
+$('copy').onclick=()=>{const old=S.jobs.filter(j=>picked.has(j.key)&&j.copied);if(!old.length)return start(false);
+ $('againT').textContent=old.length===1?'“'+old[0].name+'” was copied before':num(old.length)+' of these were copied before';$('again').showModal()};
+$('missing').onclick=()=>start(false);$('fresh').onclick=()=>start(true);$('cancel').onclick=()=>$('again').close();
+$('stop').onclick=()=>act('stop');$('find').oninput=draw;
+$('all').onchange=e=>{for(const j of S.jobs)if(!rows.get(j.key).li.hidden)e.target.checked?picked.add(j.key):picked.delete(j.key);draw()};
+addEventListener('beforeunload',e=>{if(S&&S.busy)e.preventDefault()});
+document.addEventListener('change',e=>{if(e.target.type==='checkbox'&&S&&S.message&&!S.busy){S.message='';api('seen',{});draw()}});
+async function loop(){try{S=await api('state');fails=0;draw()}catch{if(++fails===4){$('gone').showModal();return}}
+ setTimeout(loop,S&&(S.busy||S.spotify.state==='wait'||S.youtube.state==='wait')?400:1200)}
+async function enter(){const ticket=location.hash.slice(1);history.replaceState(null,'','/');key=sessionStorage.key_||'';
+ if(ticket){const r=await fetch('/api/open',{method:'POST',body:ticket});if(r.ok)sessionStorage.key_=key=(await r.json()).key}
+ loop()}
+enter();
+</script></body></html>
